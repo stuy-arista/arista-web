@@ -29,12 +29,16 @@
 		return match?.[1] ?? [];
 	}
 
-	// Fields someone has actually typed in or changed since the page loaded or
-	// their form was last submitted. (Comparing values to their defaults doesn't
-	// work: fields the page fills in itself look "changed" after navigation.)
+	// Form fields someone has actually typed in or changed since the page loaded
+	// or their form was last submitted. (Comparing values to their defaults
+	// doesn't work: fields the page fills in itself look "changed" after
+	// navigation.) Controls outside a form, like the subject filter, keep their
+	// value through a reload and are never submitted, so they don't count;
+	// otherwise using one would pause updates for as long as the page is open.
 	let edited = new Set<Element>();
 	function onEdit(event: Event) {
-		if (event.isTrusted && event.target instanceof Element) edited.add(event.target);
+		const field = event.target;
+		if (event.isTrusted && field instanceof Element && field.closest("form")) edited.add(field);
 	}
 	function onSubmit(event: Event) {
 		const form = event.target;

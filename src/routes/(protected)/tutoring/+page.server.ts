@@ -34,7 +34,7 @@ let FinishTutoringSessionSchema = z.object({
 			const n = Number(v);
 			return /^\d+(?:\.\d+)?$/.test(v.trim()) && Number.isFinite(n) && n > 0 && n <= 10;
 		},
-		{ message: "Enter a duration from 0.1 to 10 hours, such as 1 or 1.5." }
+		{ message: "Enter a duration from 0.1 to 10 hours, such as 1, 1.25 or 1.5." }
 	)
 });
 let SendTutoringMessageSchema = z.object({

@@ -754,11 +754,11 @@
 												form={finishTutoringFormObj}
 												field="durationInHours"
 												label="How long did you meet, in hours?"
-												hint="For example 1 or 1.5."
+												hint="For example 1, 1.25 or 1.5."
 												placeholder="1"
 												type="number"
 												inputmode="decimal"
-												step="0.1"
+												step="any"
 												min="0.1"
 												max="10"
 											/>
