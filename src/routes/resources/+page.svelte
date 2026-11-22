@@ -17,7 +17,7 @@
 		guides: "https://drive.google.com/drive/folders/1be4chwo7CKO5FMtIEnk-M9HyczaV9zUb",
 		cram: "https://docs.google.com/document/d/1MaEsfssTqSrw0O6xE4KWCzx4eMzBZgJWugvleDJmfMs/edit?usp=sharing",
 		slides:
-			"https://docs.google.com/presentation/d/175Cbn57TR8R3gi4jjRrRfUrOjPmYV83ZF9zkv4qLWAY/edit?usp=sharing",
+			"https://docs.google.com/presentation/d/1RbBThJhxMAiAY8IHJuyS2SUz0s5zR1fQi4RgFypUQZY/edit?usp=sharing",
 		video: "https://drive.google.com/file/d/1VLqBZd2xlR37_qT4ZtN8xzGCrJArUhmF/view?usp=sharing",
 		submit: "https://docs.google.com/forms/d/1AKZOa2zRA1-7KYSGudO5oQfU3oe-_DoGfoI5woJpzR8/viewform"
 	};
@@ -231,7 +231,7 @@
 								<button type="button" class="embed__close" onclick={closeFullscreen}>Close</button>
 							{/if}
 							<iframe
-								src="https://docs.google.com/presentation/d/175Cbn57TR8R3gi4jjRrRfUrOjPmYV83ZF9zkv4qLWAY/embed?start=false&loop=false&delayms=3000"
+								src="https://docs.google.com/presentation/d/1RbBThJhxMAiAY8IHJuyS2SUz0s5zR1fQi4RgFypUQZY/embed?start=false&loop=false&delayms=3000"
 								title="Freshman orientation slides"
 								allow="fullscreen"
 								allowfullscreen

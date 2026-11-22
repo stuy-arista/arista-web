@@ -35,7 +35,7 @@
 				{
 					href: "/resources",
 					label: "Resources",
-					match: ["/resources", "/studyguides", "/freshman-resources", "/cramcentral"]
+					match: ["/resources", "/studyguides", "/freshman-resources", "/freshmen", "/cramcentral"]
 				},
 				{ href: "/faq", label: "FAQ" }
 			];
@@ -46,7 +46,7 @@
 		list.push({
 			href: "/resources",
 			label: "Resources",
-			match: ["/resources", "/studyguides", "/freshman-resources", "/cramcentral"]
+			match: ["/resources", "/studyguides", "/freshman-resources", "/freshmen", "/cramcentral"]
 		});
 		if (activeUser.member) list.push({ href: "/leaderboard", label: "Leaderboard" });
 		if (hasAnyAdminAccess(activeUser)) {
