@@ -158,7 +158,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 						? "credits"
 						: path.startsWith("/admin/attendance")
 							? "attendance"
-							: "people";
+							: path.startsWith("/admin/stats")
+								? "stats"
+								: "people";
 		const allowed = section === "permissions" ? isAdmin(user) : canAccess(user, section);
 		if (!allowed) {
 			const fallback = accessibleSections(user)[0];
