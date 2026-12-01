@@ -329,6 +329,7 @@
 							form={formObj}
 							field="newPassword"
 							label="New password"
+							hint="At least 8 characters."
 							type="password"
 							autocomplete="new-password"
 						/>

@@ -1,6 +1,6 @@
 import { fail, redirect } from "@sveltejs/kit";
 import type { Actions } from "./$types";
-import { superValidate } from "sveltekit-superforms";
+import { setError, superValidate } from "sveltekit-superforms";
 import { z } from "zod";
 import { zod4 as zod } from "sveltekit-superforms/adapters";
 import { UserSchema, type RecievedUser } from "$lib/db_types";
@@ -30,14 +30,54 @@ const RegisterPageSchema = UserSchema.merge(
 			.trim()
 			.max(32, "Keep your preferred name under 32 characters.")
 			.optional(),
-		password: z.string().min(6).max(64),
-		passwordConfirm: z.string().min(6).max(64)
+		password: z.string().min(8, "Use at least 8 characters.").max(64),
+		passwordConfirm: z.string().min(8, "Use at least 8 characters.").max(64)
 	})
 )
 	.omit({ committees: true })
 	.refine((data) => data.password === data.passwordConfirm, {
-		message: "Passwords don't match"
+		message: "Passwords don't match.",
+		path: ["passwordConfirm"]
 	});
+
+// Turns PocketBase's reason for rejecting a field into plain words.
+function fieldMessage(detail: { code?: string; message?: string }) {
+	switch (detail.code) {
+		case "validation_min_text_constraint":
+			return (
+				detail.message?.replace(
+					/^Must be at least (\d+) character\(s\)\.?$/,
+					"Use at least $1 characters."
+				) ?? "This is too short."
+			);
+		case "validation_max_text_constraint":
+			return "This is too long.";
+		case "validation_required":
+			return "Fill this in.";
+		case "validation_not_unique":
+			return "Someone already signed up with this.";
+		case "validation_is_email":
+		case "validation_invalid_email":
+			return "Enter a valid email address.";
+		default:
+			return detail.message || "This wasn't accepted. Check it and try again.";
+	}
+}
+
+// The fields the sign-up form shows, so a rejected one can be marked in place.
+const FORM_FIELDS = [
+	"name",
+	"preferredName",
+	"homeroom",
+	"graduationYear",
+	"osis",
+	"email",
+	"password",
+	"passwordConfirm"
+] as const;
+type FormField = (typeof FORM_FIELDS)[number];
+const isFormField = (field: string): field is FormField =>
+	(FORM_FIELDS as readonly string[]).includes(field);
 
 export const load = async ({ locals, request, url }) => {
 	// Server API:
@@ -70,11 +110,20 @@ export const actions: Actions = {
 		try {
 			await locals.pb.collection<RecievedUser>("users").create(form.data);
 		} catch (error: unknown) {
-			const data = (error as { response?: { data?: Record<string, { code?: string }> } })?.response
-				?.data;
+			const data = (
+				error as { response?: { data?: Record<string, { code?: string; message?: string }> } }
+			)?.response?.data;
 			const message = (error as { response?: { message?: string } })?.response?.message ?? "";
 			if (data?.email?.code === "validation_not_unique" || /already exists/i.test(message)) {
 				return handleError("An account with that email already exists. Try signing in.", form);
+			}
+			// Put each rejected detail under its own field so the student can see what to fix.
+			const fields = Object.entries(data ?? {}).filter(([field]) => isFormField(field));
+			if (fields.length > 0) {
+				for (const [field, detail] of fields) {
+					setError(form, field as FormField, fieldMessage(detail));
+				}
+				return handleError("Fix the highlighted field and try again.", form);
 			}
 			if (data && Object.keys(data).length > 0) {
 				return handleError("Some details weren't accepted. Check the form and try again.", form);

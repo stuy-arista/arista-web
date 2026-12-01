@@ -104,7 +104,7 @@
 			form={formObj}
 			field="password"
 			label="Password"
-			hint="At least 6 characters."
+			hint="At least 8 characters."
 			type="password"
 			autocomplete="new-password"
 		/>

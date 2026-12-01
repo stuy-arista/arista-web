@@ -9,8 +9,8 @@ import type { RecievedContactCard } from "$lib/db_types";
 const SettingsPageSchema = z
 	.object({
 		password: z.string().min(6).max(64),
-		newPassword: z.string().min(6).max(64),
-		newPasswordConfirm: z.string().min(6).max(64)
+		newPassword: z.string().min(8, "Use at least 8 characters.").max(64),
+		newPasswordConfirm: z.string().min(8, "Use at least 8 characters.").max(64)
 	})
 	.refine((data) => data.newPassword === data.newPasswordConfirm, {
 		message: "Passwords don't match",
