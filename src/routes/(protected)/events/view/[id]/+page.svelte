@@ -89,13 +89,35 @@
 		clearTimeout(completedTimer);
 		clearTimeout(confettiTimer);
 	});
+	// Volunteer order for the organizer tables. The server sends them in
+	// sign-up order; names sort by the legal name shown on these screens.
+	type VolunteerSort = "earliest" | "latest" | "first" | "last";
+	let volunteerSort: VolunteerSort = $state("earliest");
+	const nameParts = (volunteer: { name?: string }) => (volunteer.name ?? "").trim().split(/\s+/);
+	const sortedVolunteers = $derived.by(() => {
+		const list = [...(data.event.expand?.signed_up ?? [])];
+		const byName =
+			(pick: (parts: string[]) => string) => (a: { name?: string }, b: { name?: string }) =>
+				pick(nameParts(a)).localeCompare(pick(nameParts(b)), "en", { sensitivity: "base" }) ||
+				(a.name ?? "").localeCompare(b.name ?? "", "en", { sensitivity: "base" });
+		if (volunteerSort === "latest") list.reverse();
+		else if (volunteerSort === "first") list.sort(byName((parts) => parts[0] ?? ""));
+		else if (volunteerSort === "last") list.sort(byName((parts) => parts.at(-1) ?? ""));
+		return list;
+	});
+	// "Dec 6, 7:02 PM", or "" for sign-ups from before times were saved (Dec 2026).
+	function signedUpAt(userId: string): string {
+		const time = data.signup_times[userId];
+		return time ? format(new Date(time), "MMM d, h:mm a") : "";
+	}
+
 	let rosterCopyMessage = $state("");
 	let rosterCopyTimer: ReturnType<typeof setTimeout> | undefined;
 
 	// Paste-ready lists for spreadsheets and emails. "Emails and names" is tab
 	// separated with no header, so it drops into two spreadsheet columns.
 	async function copyRoster(format: "names" | "emails" | "emails-and-names") {
-		const volunteers = data.event.expand?.signed_up ?? [];
+		const volunteers = sortedVolunteers;
 		if (volunteers.length === 0) return;
 		const text =
 			format === "names"
@@ -397,6 +419,15 @@
 					</div>
 
 					{#if data.event.expand?.signed_up?.length}
+						<div class="organizer__sort">
+							<label for="credit-sort">Sort by</label>
+							<select id="credit-sort" bind:value={volunteerSort}>
+								<option value="earliest">Earliest sign-up</option>
+								<option value="latest">Latest sign-up</option>
+								<option value="first">First name</option>
+								<option value="last">Last name</option>
+							</select>
+						</div>
 						<div class="table-container">
 							<table class="table">
 								<thead>
@@ -407,7 +438,7 @@
 									>
 								</thead>
 								<tbody>
-									{#each data.event.expand.signed_up as signed_up_user}
+									{#each sortedVolunteers as signed_up_user (signed_up_user.id)}
 										<tr>
 											<td
 												><strong>{officerName(signed_up_user)}</strong
@@ -470,23 +501,30 @@
 							>
 							<p class="organizer__feedback" aria-live="polite">{rosterCopyMessage}</p>
 						</div>
+						<div class="organizer__sort">
+							<label for="roster-sort">Sort by</label>
+							<select id="roster-sort" bind:value={volunteerSort}>
+								<option value="earliest">Earliest sign-up</option>
+								<option value="latest">Latest sign-up</option>
+								<option value="first">First name</option>
+								<option value="last">Last name</option>
+							</select>
+						</div>
 						<div class="table-container">
 							<table class="table">
 								<thead>
-									<tr
-										><th scope="col" class="organizer__index">#</th><th scope="col">Name</th><th
-											scope="col">Email</th
-										></tr
-									>
+									<tr><th scope="col">Name</th><th scope="col">Email</th></tr>
 								</thead>
 								<tbody>
-									{#each data.event.expand.signed_up as volunteer, index (volunteer.id)}
+									{#each sortedVolunteers as volunteer (volunteer.id)}
 										<tr>
-											<td class="organizer__index muted">{index + 1}</td>
 											<td
 												><strong>{officerName(volunteer)}</strong
 												>{#if volunteer.id === ownerId}<span class="badge badge--organizer"
 														>Organizer</span
+													>{/if}{#if signedUpAt(volunteer.id)}<span
+														class="badge badge--signup"
+														title="When they signed up">Signed up {signedUpAt(volunteer.id)}</span
 													>{/if}</td
 											>
 											<td
@@ -593,6 +631,26 @@
 </main>
 
 <style>
+	.organizer__sort {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0 0 0.75rem;
+		font-size: var(--text-sm);
+	}
+	.organizer__sort label {
+		color: var(--muted);
+		font-weight: 600;
+	}
+	.organizer__sort select {
+		width: auto;
+	}
+	.badge--signup {
+		margin-left: 0.4rem;
+		color: var(--muted);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
 	.event__back {
 		display: inline-flex;
 		align-items: center;
@@ -839,10 +897,6 @@
 		flex-basis: 100%;
 		min-height: 1.25rem;
 	}
-	.organizer__index {
-		width: 3.5rem;
-		font-variant-numeric: tabular-nums;
-	}
 	.organizer__credit {
 		display: flex;
 		align-items: center;
@@ -878,14 +932,6 @@
 			padding: 0;
 			border: 0;
 			overflow-wrap: anywhere;
-		}
-		.organizer__panel .table td.organizer__index {
-			grid-column: 1;
-			grid-row: 1;
-			width: auto;
-		}
-		.organizer__panel .table td.organizer__index + td {
-			grid-column: 2;
 		}
 		.organizer__credit {
 			margin-top: 0.35rem;

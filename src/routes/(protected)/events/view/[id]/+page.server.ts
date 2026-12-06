@@ -46,6 +46,11 @@ export const load = (async ({ params, locals }) => {
 			fields: "id,name,email,preferredName",
 			requestKey: null
 		})) as unknown as RecievedPublicUserData[];
+		// Keep sign-up order: the event lists volunteers in the order they joined.
+		const position = new Map<string, number>(
+			(event.signed_up as string[]).map((id, index) => [id, index])
+		);
+		signedUpUsers.sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
 		event.expand = { signed_up: signedUpUsers };
 	}
 
@@ -89,6 +94,10 @@ export const load = (async ({ params, locals }) => {
 		is_current_user_signed_up,
 		credited_user_ids,
 		credited_amounts,
+		// When each volunteer signed up (ISO times); only the events committee sees the roster.
+		signup_times: (isOnCommittee(locals.user as RecievedUser, "events")
+			? (event.signupTimes ?? {})
+			: {}) as Record<string, string>,
 		organizer,
 		update_form: update_form
 	};
