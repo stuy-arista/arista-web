@@ -48,10 +48,6 @@
 	];
 </script>
 
-<svelte:head>
-	<title>ARISTA | Stuyvesant High School</title>
-</svelte:head>
-
 {#if $currentUser?.member}
 	<main class="page dashboard">
 		<header class="page-header">

@@ -3,7 +3,6 @@
 	import { onMount } from "svelte";
 	import { currentUser } from "$lib/pocketbase";
 	import ExternalLinkIcon from "$lib/components/ExternalLinkIcon.svelte";
-	import { getPageSeo } from "$lib/seo";
 
 	type ResourceSection = "guides" | "cram" | "freshman";
 
@@ -92,7 +91,6 @@
 </script>
 
 <svelte:head>
-	<title>{getPageSeo(page.url).title}</title>
 	<link rel="preconnect" href="https://docs.google.com" />
 	<link rel="preconnect" href="https://drive.google.com" />
 </svelte:head>

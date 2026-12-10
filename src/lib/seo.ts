@@ -90,12 +90,14 @@ export function getPageSeo(url: URL, status = 200, signedIn = false) {
 	const section = url.pathname === "/resources" ? url.searchParams.get("section") : null;
 	const resource =
 		section && Object.hasOwn(resourceSections, section) ? resourceSections[section] : null;
-	const metadata = resource ??
+	const known =
+		resource ??
 		publicPages[url.pathname] ??
-		(Object.hasOwn(sharedPages, url.pathname) ? sharedPages[url.pathname] : null) ?? {
-			title: SITE_NAME,
-			description: "Sign in to Stuyvesant ARISTA to manage tutoring, events, and your account."
-		};
+		(Object.hasOwn(sharedPages, url.pathname) ? sharedPages[url.pathname] : null);
+	const metadata = known ?? {
+		title: SITE_NAME,
+		description: "Sign in to Stuyvesant ARISTA to manage tutoring, events, and your account."
+	};
 	const canonical = new URL(
 		Object.hasOwn(publicPages, url.pathname) ? url.pathname : "/",
 		SITE_ORIGIN
@@ -111,6 +113,9 @@ export function getPageSeo(url: URL, status = 200, signedIn = false) {
 			: null;
 	return {
 		...metadata,
+		// Pages with metadata here get their <title> from <Seo>; every other page
+		// sets its own, so there's only ever one title in the head.
+		ownsTitle: Boolean(known) && status === 200,
 		image: card ? `${SITE_ORIGIN}/og/page/${card}.png` : SOCIAL_IMAGE,
 		imageAlt: card
 			? `${metadata.title.split(" | ")[0]}, Stuyvesant ARISTA.`

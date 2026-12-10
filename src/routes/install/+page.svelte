@@ -9,8 +9,6 @@
 	});
 </script>
 
-<svelte:head><title>Add ARISTA to your home screen</title></svelte:head>
-
 <main class="page install">
 	<header class="page-header">
 		<div>

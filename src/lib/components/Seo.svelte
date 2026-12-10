@@ -32,7 +32,7 @@
 </script>
 
 <svelte:head>
-	<title>{seo.title}</title>
+	{#if seo.ownsTitle}<title>{seo.title}</title>{/if}
 	<meta name="description" content={seo.description} />
 	<meta
 		name="robots"

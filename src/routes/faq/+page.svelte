@@ -31,10 +31,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>FAQ | Stuyvesant ARISTA</title>
-</svelte:head>
-
 <main class="page page--narrow faq">
 	<header class="page-header">
 		<div>

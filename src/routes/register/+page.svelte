@@ -38,8 +38,6 @@
 	let submitting = $state(false);
 </script>
 
-<svelte:head><title>Create an account | ARISTA</title></svelte:head>
-
 <AuthLayout title="Create your account.">
 	{#if message}
 		<p class="notice">{message}</p>

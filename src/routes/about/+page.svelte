@@ -41,10 +41,6 @@
 	];
 </script>
 
-<svelte:head>
-	<title>About ARISTA | Stuyvesant High School</title>
-</svelte:head>
-
 <main class="about">
 	<div class="about__top page">
 		<header class="about__intro">
