@@ -1,5 +1,27 @@
 <script lang="ts">
+	import { EMAILS } from "$lib/contacts";
+	import ContactList from "$lib/components/ContactList.svelte";
 	import { Accordion, AccordionItem } from "$lib/skeleton-compat";
+	import { schoolYearEnd } from "$lib/schoolYear";
+	import { newYorkDayLabel } from "$lib/semesterDates";
+
+	interface Props {
+		// The current semester's general requirements, from the database.
+		creditTable?: {
+			semesterName: string;
+			semesterEndsAt?: string;
+			requirements: {
+				graduationYear: number;
+				eventCredits: number;
+				tutoringCredits: number;
+				otherCredits: number;
+			}[];
+		} | null;
+	}
+	let { creditTable = null }: Props = $props();
+
+	const GRADES = ["seniors", "juniors", "sophomores", "freshmen"];
+	const grade = (year: number) => GRADES[year - schoolYearEnd()] ?? "";
 </script>
 
 <Accordion class="faq-accordion">
@@ -54,21 +76,31 @@
 				ARISTA's credit requirements differ based on grade and committee affiliation. Credits can
 				change yearly based on member breakdown, tutoring request history, and other factors; the
 				Executive Committee has the discretion to change requirements and will inform of changes
-				with enough notice. Here are the Fall 2026 requirements for general members:
+				with enough notice.{#if creditTable?.requirements.length}
+					{" "}Here are the {creditTable.semesterName} requirements for general members:{/if}
 			</p>
-			<table class="faq-table">
-				<thead>
-					<tr
-						><th scope="col">Class of</th><th scope="col">Events</th><th scope="col">Tutoring</th
-						><th scope="col">Other</th></tr
-					>
-				</thead>
-				<tbody>
-					<tr><td>2027 (seniors)</td><td>22</td><td>6</td><td>6</td></tr>
-					<tr><td>2028 (juniors)</td><td>25</td><td>6</td><td>6</td></tr>
-					<tr><td>2029 (sophomores)</td><td>25</td><td>6</td><td>6</td></tr>
-				</tbody>
-			</table>
+			{#if creditTable?.requirements.length}
+				<table class="faq-table">
+					<thead>
+						<tr
+							><th scope="col">Class of</th><th scope="col">Events</th><th scope="col">Tutoring</th
+							><th scope="col">Other</th></tr
+						>
+					</thead>
+					<tbody>
+						{#each creditTable.requirements as row (row.graduationYear)}
+							<tr
+								><td
+									>{row.graduationYear}{grade(row.graduationYear)
+										? ` (${grade(row.graduationYear)})`
+										: ""}</td
+								><td>{row.eventCredits}</td><td>{row.tutoringCredits}</td><td>{row.otherCredits}</td
+								></tr
+							>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
 			<p>
 				Committee members have different requirements. Your home page always shows your exact
 				requirements for this semester.
@@ -127,7 +159,18 @@
 			<h3 class="h3">When does the ARISTA semester end?</h3>
 		{/snippet}
 		{#snippet content()}
-			<!-- You can add a specific answer here if you have one -->
+			{#if creditTable?.semesterEndsAt}
+				<p>
+					{creditTable.semesterName} ends {newYorkDayLabel(creditTable.semesterEndsAt)} at 11:59 PM. Credits
+					count toward the semester when the event or tutoring session happened, even if they're added
+					after it ends.
+				</p>
+			{:else}
+				<p>
+					Your home page shows the current semester. Credits count toward the semester when the
+					event or tutoring session happened, even if they're added later.
+				</p>
+			{/if}
 		{/snippet}
 	</AccordionItem>
 	<AccordionItem>
@@ -136,30 +179,7 @@
 		{/snippet}
 		{#snippet content()}
 			<p>For any inquiries not addressed here, please refer to the following contacts:</p>
-			<ul class="mt-1 list-disc list-inside [&_ul]:list-[revert]">
-				<li>
-					stuyaristanyc@gmail.com<br />Aidan Zeleniy, President<br />This is the main contact for
-					anything ARISTA-related that doesn’t fit into the other categories. If you’re not sure who
-					to email, start here.
-				</li>
-				<li>
-					stuyaristanycops@gmail.com<br />Emma Musyuk, Vice President of Operations<br />For
-					questions about tutoring logistics, credit tracking, study guides, academic resources,
-					PISTE, or anything related to how ARISTA runs behind the scenes. If you’re an ARISTA
-					member with concerns about your credits, this is the place to ask.
-				</li>
-				<li>
-					stuyaristanycevents@gmail.com<br />Eric Lam, Vice President of Events &amp; Service<br
-					/>If you have questions about an ARISTA event, whether it's logistics, sign-ups, or a
-					credit discrepancy, email here. If your question is about a specific event, it helps to
-					reach out to the event leader directly.
-				</li>
-				<li>
-					stuyaristanycweb@gmail.com<br />Mekot Sarder, Vice President of Web Development<br />For
-					any problems with the ARISTA website, suggestions for improvements, or updates that need
-					to be made. If something looks off or isn't working, let us know.
-				</li>
-			</ul>
+			<ContactList />
 		{/snippet}
 	</AccordionItem>
 
@@ -261,7 +281,7 @@
 			<p>
 				Your tutee needs to complete the tutoring request on their end. If they have not done so,
 				kindly reach out to them and remind them to complete the session on the tutoring page. If
-				you have trouble getting in contact with the tutee, please email stuyaristanycops@gmail.com.
+				you have trouble getting in contact with the tutee, please email {EMAILS.ops}.
 			</p>
 		{/snippet}
 	</AccordionItem>
@@ -276,8 +296,9 @@
 			<p>
 				Open the session under “Your sessions” on the <a class="anchor" href="/tutoring"
 					>tutoring page</a
-				> and click “Cancel session”. The request goes back into the queue for someone else. If the tutee
-				no longer needs help at all, let us know at stuyaristanycops@gmail.com so we can remove the request.
+				>
+				and click “Cancel session”. The request goes back into the queue for someone else. If the tutee
+				no longer needs help at all, let us know at {EMAILS.ops} so we can remove the request.
 			</p>
 		{/snippet}
 	</AccordionItem>
@@ -286,7 +307,7 @@
 			<h3 class="h3">My tutee isn’t replying to my emails.</h3>
 		{/snippet}
 		{#snippet content()}
-			<p>Please forward your email to the tutee to stuyaristanycops@gmail.com.</p>
+			<p>Please forward your email to the tutee to {EMAILS.ops}.</p>
 		{/snippet}
 	</AccordionItem>
 
@@ -320,8 +341,8 @@
 		{/snippet}
 		{#snippet content()}
 			<p>
-				Please contact stuyaristanycevents@gmail.com regarding crediting for events from the events
-				calendar or stuyaristanycops@gmail.com for crediting from other opportunities.
+				Please contact {EMAILS.events} regarding crediting for events from the events calendar or {EMAILS.ops}
+				for crediting from other opportunities.
 			</p>
 		{/snippet}
 	</AccordionItem>
@@ -332,7 +353,7 @@
 			</h3>
 		{/snippet}
 		{#snippet content()}
-			<p>Please contact stuyaristanycops@gmail.com.</p>
+			<p>Please contact {EMAILS.ops}.</p>
 		{/snippet}
 	</AccordionItem>
 	<AccordionItem>

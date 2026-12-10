@@ -44,11 +44,11 @@ const claimLocks = new Set<string>();
 const MAX_VERIFICATION_IMAGE_SIZE = 10 * 1024 * 1024;
 
 function canDeleteTutoringRequest(user: RecievedUser | undefined): boolean {
-	return isOnCommittee(user, "operations") || isOnCommittee(user, "admin");
+	return isOnCommittee(user, "operations");
 }
 
 function canReviewTutoringWarnings(user: RecievedUser | undefined): boolean {
-	return isOnCommittee(user, "operations") || isOnCommittee(user, "admin");
+	return isOnCommittee(user, "operations");
 }
 
 function canAccessTutoringSession(session: RecievedTutoringSession, user: RecievedUser): boolean {

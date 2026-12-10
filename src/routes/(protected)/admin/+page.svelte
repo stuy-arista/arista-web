@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { currentClassYears } from "$lib/schoolYear";
 	import { officerName } from "$lib/displayName";
 	import calculateTotalStrikeWeight from "$lib/calculateTotalStrikeWeight";
 	import AdminSubnav from "$lib/components/AdminSubnav.svelte";
@@ -29,9 +30,7 @@
 	let isFiltering = $state(false);
 
 	// Seniors through freshmen for the current school year, plus last year's class.
-	const schoolYearEnd =
-		new Date().getMonth() >= 6 ? new Date().getFullYear() + 1 : new Date().getFullYear();
-	const yearOptions = [-1, 0, 1, 2, 3].map((offset) => schoolYearEnd + offset);
+	const yearOptions = [currentClassYears()[0] - 1, ...currentClassYears()];
 
 	let sorting = $derived(data.sorting ?? { key: "", dir: "asc" });
 	// Text columns sort A to Z first; number columns sort highest first.
@@ -46,6 +45,7 @@
 		{ key: "committees", label: "Committees", numeric: false },
 		{ key: "homeroom", label: "Homeroom", numeric: false },
 		{ key: "class", label: "Class", numeric: true },
+		{ key: "inducted", label: "Inducted", numeric: true },
 		{ key: "osis", label: "OSIS", numeric: true }
 	] as const;
 	function nextSort(key: string, numeric: boolean) {
@@ -109,12 +109,13 @@
 			"Committees",
 			"Homeroom",
 			"Graduation year",
+			"Induction year",
 			"OSIS"
 		];
 		const rows = users.map((user) => [
 			user.name,
 			user.email,
-			user.member ? "Member" : "Tutee",
+			accountLabel(user),
 			user.semesterTotals?.event.have ?? 0,
 			user.semesterTotals?.tutoring.have ?? 0,
 			user.semesterTotals?.other.have ?? 0,
@@ -122,6 +123,7 @@
 			user.committees.join(", ") || "none",
 			user.homeroom,
 			user.graduationYear,
+			user.inductionYear || "",
 			user.osis
 		]);
 		const blob = new Blob(
@@ -162,13 +164,20 @@
 		if (filterTimer) window.clearTimeout(filterTimer);
 		filterTimer = window.setTimeout(submitFilters, 350);
 	}
+
+	function accountLabel(user: { member: boolean; accountType?: string }) {
+		if (user.accountType === "advisor") return "Advisor";
+		if (user.accountType === "test") return "Test Account";
+		if (user.accountType === "alumni") return "Alumni";
+		return user.member ? "Member" : "Tutee";
+	}
 </script>
 
 <svelte:head><title>People | ARISTA admin</title></svelte:head>
 
 {#snippet credit(user: (typeof users)[number], type: "event" | "tutoring" | "other")}
 	{@const have = user.semesterTotals?.[type]?.have ?? 0}
-	{#if user.member}
+	{#if user.member && !user.accountType}
 		{@const need = user.semesterTotals?.[type]?.required ?? 0}
 		<span class="credit" class:credit--short={have < need}>{have}<span> / {need}</span></span>
 	{:else}
@@ -331,13 +340,21 @@
 								>
 								{#if user.bigSib}<span class="badge big-sib-badge">Big Sib</span>{/if}
 								<p>{user.email}</p>
-								<p>{[user.homeroom, user.graduationYear].filter(Boolean).join(" · ")}</p>
+								<p>
+									{[
+										user.homeroom,
+										user.graduationYear,
+										user.inductionYear ? `Inducted ${user.inductionYear}` : ""
+									]
+										.filter(Boolean)
+										.join(" · ")}
+								</p>
 							</div>
-							<span class="badge" class:badge--success={user.member}
-								>{user.member ? "Member" : "Tutee"}</span
+							<span class="badge" class:badge--success={user.member && !user.accountType}
+								>{accountLabel(user)}</span
 							>
 						</div>
-						{#if user.member}
+						{#if user.member && !user.accountType}
 							<dl>
 								<div>
 									<dt>Events</dt>
@@ -403,7 +420,7 @@
 									{#if user.bigSib}<span class="badge big-sib-badge">Big Sib</span>{/if}
 								</td>
 								<td class="muted">{user.email}</td>
-								<td>{user.member ? "Member" : "Tutee"}</td>
+								<td>{accountLabel(user)}</td>
 								<td class="num">{@render credit(user, "event")}</td>
 								<td class="num">{@render credit(user, "tutoring")}</td>
 								<td class="num">{@render credit(user, "other")}</td>
@@ -413,6 +430,7 @@
 								<td class="muted">{user.committees.join(", ") || "–"}</td>
 								<td>{user.homeroom}</td>
 								<td class="num">{user.graduationYear}</td>
+								<td class="num">{user.inductionYear || "–"}</td>
 								<td class="num muted">{user.osis}</td>
 							</tr>
 						{/each}

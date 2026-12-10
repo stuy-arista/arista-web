@@ -3,13 +3,14 @@ import {
 	EventSchema,
 	type ExpandedEvent,
 	type RecievedCredit,
+	type RecievedCreditSemester,
 	type RecievedEvent,
 	type RecievedPublicUserData,
 	type RecievedUser
 } from "$lib/db_types.js";
 import type { PageServerLoad } from "./$types";
 import { isOnCommittee } from "$lib/isOnCommittee";
-import { getActiveCreditSemester } from "$lib/creditSemesters";
+import { chosenCreditSemester } from "$lib/creditSemesters";
 import { fail, superValidate } from "sveltekit-superforms";
 import { zod4 as zod } from "sveltekit-superforms/adapters";
 import handleError, { handleGenericError } from "$lib/handleError";
@@ -86,6 +87,17 @@ export const load = (async ({ params, locals }) => {
 				.catch(() => null)) as unknown as RecievedPublicUserData | null)
 		: null;
 
+	// Terms to credit toward; only the events committee credits volunteers.
+	const creditSemesters = isOnCommittee(locals.user as RecievedUser, "events")
+		? ((await locals.pb.collection("creditSemesters").getFullList({
+				fields: "id,name,key,active,startsAt,endsAt",
+				requestKey: null
+			})) as unknown as Pick<
+				RecievedCreditSemester,
+				"id" | "name" | "key" | "active" | "startsAt" | "endsAt"
+			>[])
+		: [];
+
 	// Server API:
 	const update_form = await superValidate(serialized_event_with_time, zod(EventSchema));
 
@@ -99,6 +111,7 @@ export const load = (async ({ params, locals }) => {
 			? (event.signupTimes ?? {})
 			: {}) as Record<string, string>,
 		organizer,
+		creditSemesters,
 		update_form: update_form
 	};
 }) satisfies PageServerLoad;
@@ -169,7 +182,16 @@ export const actions = {
 		});
 		if (existing.length) return fail(409, { message: "This volunteer has already been credited." });
 
-		const activeSemester = await getActiveCreditSemester(locals.pb);
+		let creditSemester;
+		try {
+			creditSemester = await chosenCreditSemester(
+				locals.pb,
+				form.get("semester"),
+				event.start_time
+			);
+		} catch {
+			return fail(400, { message: "Choose a term that exists." });
+		}
 		await locals.pb.collection("credits").create(
 			{
 				credits: credits,
@@ -177,7 +199,7 @@ export const actions = {
 				event: event_id,
 				user: user_id,
 				type: "event",
-				semester: activeSemester.id
+				semester: creditSemester.id
 			},
 			{ requestKey: null } // requestKey is null here to avoid cancelled requests when successive requests are ran
 		);
@@ -185,7 +207,8 @@ export const actions = {
 	},
 	creditAllVolunteers: async ({ request, locals, params }) => {
 		await ensureEventCommitteeMember(locals);
-		const credits = parseCreditAmount((await request.formData()).get("credits"));
+		const form = await request.formData();
+		const credits = parseCreditAmount(form.get("credits"));
 		if (credits === null) return fail(400, { message: "Enter a credit amount from 0.01 to 100." });
 
 		const event_id = params.id;
@@ -203,7 +226,16 @@ export const actions = {
 			return { credited: 0, skipped: event.signed_up.length };
 		}
 
-		const activeSemester = await getActiveCreditSemester(locals.pb);
+		let creditSemester;
+		try {
+			creditSemester = await chosenCreditSemester(
+				locals.pb,
+				form.get("semester"),
+				event.start_time
+			);
+		} catch {
+			return fail(400, { message: "Choose a term that exists." });
+		}
 		for (const user_id of uncreditedVolunteerIds) {
 			await locals.pb.collection("credits").create(
 				{
@@ -212,7 +244,7 @@ export const actions = {
 					event: event_id,
 					user: user_id,
 					type: "event",
-					semester: activeSemester.id
+					semester: creditSemester.id
 				},
 				{ requestKey: null }
 			);

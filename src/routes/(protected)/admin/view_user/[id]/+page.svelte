@@ -8,6 +8,7 @@
 	import InputField from "$lib/components/InputField.svelte";
 	import StrikesDisplay from "$lib/components/StrikesDisplay.svelte";
 	import SemesterCreditPanel from "$lib/components/SemesterCreditPanel.svelte";
+	import TermSelect from "$lib/components/TermSelect.svelte";
 
 	interface Props {
 		data: PageData;
@@ -52,17 +53,25 @@
 					{#if full_user.email}<a class="text-link" href="mailto:{full_user.email}"
 							>{full_user.email}</a
 						>{/if}
-					{#each [full_user.homeroom, full_user.graduationYear, full_user.osis ? `OSIS ${full_user.osis}` : ""].filter(Boolean) as detail}
+					{#each [full_user.homeroom, full_user.graduationYear, full_user.inductionYear ? `Inducted ${full_user.inductionYear}` : "", full_user.osis ? `OSIS ${full_user.osis}` : ""].filter(Boolean) as detail}
 						<span>{detail}</span>
 					{/each}
 				</p>
 			</div>
 			<div class="view-user__badges">
-				<span class="badge" class:badge--success={full_user.member}
-					>{full_user.member ? "ARISTA member" : "Student account"}</span
+				<span class="badge" class:badge--success={full_user.member && !full_user.accountType}
+					>{full_user.accountType === "advisor"
+						? "Advisor"
+						: full_user.accountType === "test"
+							? "Test Account"
+							: full_user.accountType === "alumni"
+								? "Alumni"
+								: full_user.member
+									? "ARISTA member"
+									: "Student account"}</span
 				>
 				{#if full_user.bigSib}<span class="badge">Big Sib</span>{/if}
-				{#if data.isAdmin && full_user.member}
+				{#if data.isAdmin && full_user.member && !full_user.accountType}
 					<form method="POST" action="?/set_big_sib" use:enhance>
 						<input type="hidden" name="bigSib" value={full_user.bigSib ? "false" : "true"} />
 						<button class="btn btn-sm btn-ghost" type="submit"
@@ -146,6 +155,7 @@
 								<option value="other_then_tutoring">Other, then tutoring</option>
 							</select>
 						</label>
+						<TermSelect semesters={data.creditSemesters ?? []} />
 						<InputField
 							label="Credits"
 							placeholder="1"
@@ -163,7 +173,7 @@
 						/>
 						{#if $creditFormType === "other_then_event" || $creditFormType === "other_then_tutoring"}
 							<p class="muted actions__hint">
-								Fills the Other credits they still need this semester, then adds the rest to {$creditFormType ===
+								Fills the Other credits they still need that term, then adds the rest to {$creditFormType ===
 								"other_then_event"
 									? "events"
 									: "tutoring"}.

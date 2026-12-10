@@ -1,16 +1,23 @@
 <script lang="ts">
 	import { untrack } from "svelte";
 	import { formFieldProxy, type FormFieldProxy, type SuperForm } from "sveltekit-superforms";
+	import TermSelect from "$lib/components/TermSelect.svelte";
+	import type { RecievedCreditSemester } from "$lib/db_types";
 	interface Props {
 		form: SuperForm<
 			{
 				csv_string: string;
+				semester: string;
 			},
 			any
 		>;
+		semesters: Pick<
+			RecievedCreditSemester,
+			"id" | "name" | "key" | "active" | "startsAt" | "endsAt"
+		>[];
 	}
 
-	let { form }: Props = $props();
+	let { form, semesters }: Props = $props();
 
 	const { delayed, enhance } = untrack(() => form);
 
@@ -42,7 +49,8 @@
 			placeholder="student@stuy.edu,2,event,Fall cleanup"
 			bind:value={$value}></textarea>
 		<div class="mass__footer">
-			<span class="muted">
+			<TermSelect {semesters} />
+			<span class="muted mass__count">
 				{$value.trim() ? $value.trim().split("\n").length : 0} line{$value.trim().split("\n")
 					.length === 1 && $value.trim()
 					? ""
@@ -61,6 +69,10 @@
 		grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
 		gap: 1.5rem 2.5rem;
 		margin-top: clamp(2.5rem, 6vw, 4rem);
+	}
+	.mass__count {
+		margin-left: auto;
+		align-self: center;
 	}
 	.mass__intro p {
 		margin: 0.5rem 0 0;
@@ -86,8 +98,8 @@
 	}
 	.mass__footer {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		flex-wrap: wrap;
+		align-items: end;
 		gap: 1rem;
 		margin-top: 0.75rem;
 		font-size: var(--text-sm);

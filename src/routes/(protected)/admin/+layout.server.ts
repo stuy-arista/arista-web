@@ -38,6 +38,7 @@ const DATABASE_SORTS: Record<string, string> = {
 	committees: "committees",
 	homeroom: "homeroom",
 	class: "graduationYear",
+	inducted: "inductionYear",
 	osis: "osis"
 };
 const COMPUTED_SORTS = ["email", "event", "tutoring", "other", "strikes"] as const;
@@ -81,7 +82,7 @@ export const load: LayoutServerLoad = async ({ url, locals }) => {
 	const page = positiveInteger(url.searchParams.get("page"), 1);
 	const perPage = directoryPageSize(url.searchParams.get("limit"));
 	const filters: string[] = [];
-	if (membersOnly || insufficientOnly) filters.push("member=true");
+	if (membersOnly || insufficientOnly) filters.push('member=true && accountType=""');
 	if (bigSibOnly) filters.push("bigSib=true");
 	if (graduationYears.length)
 		filters.push(`(${graduationYears.map((year) => `graduationYear=${year}`).join(" || ")})`);

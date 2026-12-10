@@ -42,7 +42,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		.map(Number)
 		.filter((year) => Number.isInteger(year) && year >= 2000 && year <= 2100);
 	const filters: string[] = [];
-	if (membersOnly || insufficientOnly) filters.push("member=true");
+	if (membersOnly || insufficientOnly) filters.push('member=true && accountType=""');
 	if (bigSibOnly) filters.push("bigSib=true");
 	if (graduationYears.length)
 		filters.push(`(${graduationYears.map((year) => `graduationYear=${year}`).join(" || ")})`);
@@ -132,6 +132,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		"Committees",
 		"Homeroom",
 		"Graduation year",
+		"Induction year",
 		"OSIS"
 	];
 	const rows = users.map((user) => {
@@ -150,6 +151,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 			user.committees.join(", ") || "none",
 			user.homeroom,
 			user.graduationYear,
+			user.inductionYear || "",
 			user.osis
 		];
 	});

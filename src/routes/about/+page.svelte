@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { BOARD_YEAR, REPORT_PDF, REPORT_YEAR } from "$lib/yearly";
+	import { EMAILS } from "$lib/contacts";
 	import PhotoSlideshow, { type Slide } from "$lib/components/PhotoSlideshow.svelte";
 
 	// Event photos for the slideshow. Drop more into static/images/events/ and
@@ -70,7 +72,7 @@
 
 	<section class="board page" aria-labelledby="board-title">
 		<div class="board__heading">
-			<h2 id="board-title">The 2026–27 executive council</h2>
+			<h2 id="board-title">The {BOARD_YEAR} executive council</h2>
 		</div>
 		<div class="board__content">
 			<figure class="board__photo">
@@ -78,7 +80,7 @@
 					src="/images/board-2026.jpg"
 					width="2000"
 					height="1333"
-					alt="The five members of ARISTA's 2026–27 executive council, standing together in the Stuyvesant lobby."
+					alt="The five members of ARISTA's {BOARD_YEAR} executive council, standing together in the Stuyvesant lobby."
 					loading="lazy"
 				/>
 				<figcaption>
@@ -99,12 +101,12 @@
 
 	<section class="report page" aria-labelledby="report-title">
 		<div>
-			<h2 id="report-title">The 2024–25 annual report</h2>
+			<h2 id="report-title">The {REPORT_YEAR} annual report</h2>
 			<p>A look back at a year of tutoring, service, and the students behind the numbers.</p>
 		</div>
 		<div class="report__actions">
 			<a class="btn btn-primary" href="/annual-report">Read the report</a>
-			<a class="btn" href="/ARISTA-report-24-25.pdf" download>Download PDF</a>
+			<a class="btn" href={REPORT_PDF} download>Download PDF</a>
 		</div>
 	</section>
 
@@ -112,7 +114,7 @@
 		<h2 id="contact-title">Say hello.</h2>
 		<p>
 			Questions about tutoring, membership, or partnering with ARISTA? Email
-			<a class="text-link" href="mailto:stuyaristanyc@gmail.com">stuyaristanyc@gmail.com</a>.
+			<a class="text-link" href="mailto:{EMAILS.main}">{EMAILS.main}</a>.
 		</p>
 	</section>
 </main>

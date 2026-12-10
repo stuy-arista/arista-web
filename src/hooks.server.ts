@@ -11,6 +11,7 @@ import { env as privateEnv } from "$env/dynamic/private";
 import { dev } from "$app/environment";
 import { error, redirect, type Handle } from "@sveltejs/kit";
 import PocketBase, { type RecordModel } from "pocketbase";
+import { isAlumni } from "$lib/accountType";
 import { isIndexablePage } from "$lib/seo";
 
 // Checking a session with PocketBase on every request is the biggest share of
@@ -119,6 +120,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (event.url.pathname.startsWith("/events") && event.locals.user && !event.locals.user.member) {
 		error(403, "Tutee accounts cannot access the events area.");
+	}
+
+	// Alumni keep their records but stop taking part.
+	if (
+		isAlumni(event.locals.user) &&
+		["/events", "/tutoring", "/leaderboard", "/api/leaderboard", "/attendance"].some((path) =>
+			event.url.pathname.startsWith(path)
+		)
+	) {
+		error(403, "This is for current ARISTA members. Thanks for your time in ARISTA!");
 	}
 
 	if (

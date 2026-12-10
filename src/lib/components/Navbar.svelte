@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isActiveMember, isAlumni } from "$lib/accountType";
 	import { currentUser } from "$lib/pocketbase";
 	import type { RecievedUser } from "$lib/db_types";
 	import { page } from "$app/state";
@@ -41,14 +42,15 @@
 			];
 		}
 		const list: NavLink[] = [{ href: "/", label: "Home" }];
-		if (activeUser.member) list.push({ href: "/events", label: "Events" });
-		list.push({ href: "/tutoring", label: "Tutoring" });
+		const current = isActiveMember(activeUser);
+		if (current) list.push({ href: "/events", label: "Events" });
+		if (!isAlumni(activeUser)) list.push({ href: "/tutoring", label: "Tutoring" });
 		list.push({
 			href: "/resources",
 			label: "Resources",
 			match: ["/resources", "/studyguides", "/freshman-resources", "/freshmen", "/cramcentral"]
 		});
-		if (activeUser.member) list.push({ href: "/leaderboard", label: "Leaderboard" });
+		if (current) list.push({ href: "/leaderboard", label: "Leaderboard" });
 		if (hasAnyAdminAccess(activeUser)) {
 			list.push({ href: "/admin", label: "Admin" });
 		}

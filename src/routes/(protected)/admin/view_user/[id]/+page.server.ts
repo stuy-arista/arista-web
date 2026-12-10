@@ -11,7 +11,7 @@ import { isOnCommittee } from "$lib/isOnCommittee";
 import { canAccess } from "$lib/adminAccess";
 import { fail, superValidate } from "sveltekit-superforms";
 import { zod4 as zod } from "sveltekit-superforms/adapters";
-import { getActiveCreditSemester } from "$lib/creditSemesters";
+import { chosenCreditSemester } from "$lib/creditSemesters";
 import { CREDIT_CHOICES, createPlannedCredits } from "$lib/server/planCredit";
 import { z } from "zod";
 
@@ -20,7 +20,8 @@ const ManualCreditSchema = CreditSchema.pick({
 	manualExplanation: true
 })
 	.extend({ type: z.enum(CREDIT_CHOICES) })
-	.required();
+	.required()
+	.extend({ semester: z.string().default("") });
 
 // Get the data, for page load
 export const load = (async ({ params, locals }) => {
@@ -250,14 +251,19 @@ export const actions = {
 			error(401, `User with id of "${user_id}" does not exist.`);
 		}
 
-		const activeSemester = await getActiveCreditSemester(locals.pb);
+		let creditSemesterId: string;
+		try {
+			creditSemesterId = (await chosenCreditSemester(locals.pb, form.data.semester)).id;
+		} catch {
+			return fail(400, { form, creditError: "Choose a term that exists." });
+		}
 		const creditedParts = await createPlannedCredits(
 			locals.pb,
 			user.id,
 			parseFloat(String(form.data.credits)),
 			form.data.type,
 			form.data.manualExplanation,
-			activeSemester.id
+			creditSemesterId
 		);
 
 		return {

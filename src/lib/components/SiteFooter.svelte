@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { EMAILS } from "$lib/contacts";
 	import { goto } from "$app/navigation";
 
 	function scrollRouteToTop() {
@@ -50,8 +51,8 @@
 
 		<nav aria-label="Contact">
 			<h2>Get in touch</h2>
-			<a href="mailto:stuyaristanyc@gmail.com">Email ARISTA</a>
-			<a href="mailto:stuyaristanycweb@gmail.com">Website help</a>
+			<a href="mailto:{EMAILS.main}">Email ARISTA</a>
+			<a href="mailto:{EMAILS.web}">Website help</a>
 		</nav>
 	</div>
 	<div class="site-footer__base">

@@ -1,4 +1,5 @@
 import { env } from "$env/dynamic/private";
+import { SITE_ORIGIN } from "$lib/site";
 import type { RecievedTutoringRequest } from "$lib/db_types";
 
 type TutoringRequestAlert = Pick<
@@ -14,7 +15,7 @@ type SlackApiResponse = {
 	ts?: string;
 };
 
-const TUTORING_PAGE_URL = "https://www.stuyarista.org/tutoring";
+const TUTORING_PAGE_URL = `${SITE_ORIGIN}/tutoring`;
 
 function escapeSlackText(value: string): string {
 	return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");

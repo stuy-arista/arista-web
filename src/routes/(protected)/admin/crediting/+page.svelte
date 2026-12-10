@@ -6,6 +6,8 @@
 	import { superForm } from "sveltekit-superforms";
 	import AdminSubnav from "$lib/components/AdminSubnav.svelte";
 	import MassCreditor from "$lib/components/MassCreditor.svelte";
+	import MassStriker from "$lib/components/MassStriker.svelte";
+	import TermSelect from "$lib/components/TermSelect.svelte";
 	import { officerName } from "$lib/displayName";
 	import type { PageData } from "./$types";
 
@@ -101,6 +103,7 @@
 									<option value="other_then_tutoring">Other, then tutoring</option>
 								</select>
 							</label>
+							<TermSelect semesters={data.creditSemesters ?? []} hideLabel />
 							<label class="matches__reason">
 								<span class="sr-only">Reason</span>
 								<input name="manualExplanation" placeholder="Reason" required maxlength="256" />
@@ -126,7 +129,9 @@
 		{#if result.creditError}<p class="field-error" role="alert">{result.creditError}</p>{/if}
 	</section>
 
-	<MassCreditor form={massCreditForm} />
+	<MassCreditor form={massCreditForm} semesters={data.creditSemesters ?? []} />
+
+	{#if data.canStrike}<MassStriker />{/if}
 </main>
 
 <style>
@@ -176,7 +181,7 @@
 	}
 	.matches__form {
 		display: grid;
-		grid-template-columns: 6rem 9rem minmax(0, 1fr) auto;
+		grid-template-columns: 6rem 9rem 12.5rem minmax(0, 1fr) auto;
 		gap: 0.5rem;
 		align-items: center;
 	}

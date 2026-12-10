@@ -1,7 +1,11 @@
 <script lang="ts">
+	import { EMAILS } from "$lib/contacts";
 	import FAQ from "$lib/components/FAQ.svelte";
 	import TutorFAQ from "$lib/components/TutorFAQ.svelte";
 	import { currentUser } from "$lib/pocketbase";
+	import type { PageData } from "./$types";
+
+	let { data }: { data: PageData } = $props();
 
 	let query = $state("");
 	let matchCount = $state<number | null>(null);
@@ -63,7 +67,7 @@
 
 	<section class="questions" aria-label="Frequently asked questions" bind:this={questionList}>
 		{#if $currentUser?.member}
-			<TutorFAQ />
+			<TutorFAQ creditTable={data.creditTable} />
 		{:else}
 			<FAQ />
 		{/if}
@@ -82,7 +86,7 @@
 			<h2>Still have a question?</h2>
 			<p>Send it to the ARISTA team and someone will get back to you.</p>
 		</div>
-		<a class="btn btn-primary" href="mailto:stuyaristanyc@gmail.com">Email ARISTA</a>
+		<a class="btn btn-primary" href="mailto:{EMAILS.main}">Email ARISTA</a>
 	</aside>
 </main>
 

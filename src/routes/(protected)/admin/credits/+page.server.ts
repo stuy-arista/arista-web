@@ -1,6 +1,10 @@
 import { error, fail } from "@sveltejs/kit";
 import { z } from "zod";
 import { canAccess } from "$lib/adminAccess";
+import { newYorkDayBoundary } from "$lib/semesterDates";
+import { isOnCommittee } from "$lib/isOnCommittee";
+import { REQUIREMENT_GROUPS } from "$lib/committees";
+import { schoolYearEnd } from "$lib/schoolYear";
 import type {
 	RecievedCreditRequirement,
 	RecievedCreditSemester,
@@ -11,12 +15,30 @@ const ActiveCreditSemesterSchema = z.object({ semester: z.string().min(1) });
 const CreateCreditSemesterSchema = z.object({
 	name: z.string().trim().min(3).max(64),
 	rolloverFrom: z.string().optional(),
-	rolloverPercent: z.coerce.number().min(0).max(100).default(100)
+	rolloverPercent: z.coerce.number().min(0).max(100).default(100),
+	startsOn: z.string().trim().default(""),
+	endsOn: z.string().trim().default("")
 });
+const SemesterDatesSchema = z.object({
+	semester: z.string().min(1),
+	startsOn: z.string().trim().default(""),
+	endsOn: z.string().trim().default("")
+});
+
+// Date inputs ("2027-01-31") → stored moments: the start of the first day and
+// the last instant of the final day, New York time. Blank stays blank.
+function semesterDates(startsOn: string, endsOn: string) {
+	const startsAt = startsOn ? newYorkDayBoundary(startsOn, "start") : "";
+	const endsAt = endsOn ? newYorkDayBoundary(endsOn, "end") : "";
+	if (startsAt === null || endsAt === null) return { error: "Enter dates like 2027-01-31." };
+	if (startsAt && endsAt && endsAt < startsAt)
+		return { error: "The end date has to be on or after the start date." };
+	return { startsAt, endsAt };
+}
 const CreditRequirementSchema = z.object({
 	semester: z.string().min(1),
 	graduationYear: z.coerce.number().int().min(2023).max(2999),
-	committee: z.enum(["general", "events", "operations", "web"]),
+	committee: z.enum(REQUIREMENT_GROUPS),
 	eventCredits: z.coerce.number().min(0),
 	tutoringCredits: z.coerce.number().min(0),
 	otherCredits: z.coerce.number().min(0)
@@ -54,6 +76,62 @@ export const actions = {
 		await locals.pb.collection("creditSemesters").update(parsed.data.semester, { active: true });
 		return { semesterUpdated: true };
 	},
+	set_semester_dates: async ({ request, locals }) => {
+		assertCreditAdmin(locals.user as RecievedUser | undefined);
+		const parsed = SemesterDatesSchema.safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { datesError: "Choose a semester and enter dates." });
+		const dates = semesterDates(parsed.data.startsOn, parsed.data.endsOn);
+		if ("error" in dates)
+			return fail(400, { datesError: dates.error, datesFor: parsed.data.semester });
+		try {
+			await locals.pb.collection("creditSemesters").update(parsed.data.semester, dates);
+		} catch (updateError) {
+			console.error(updateError);
+			return fail(400, {
+				datesError: "Couldn't save those dates. Try again.",
+				datesFor: parsed.data.semester
+			});
+		}
+		return { datesSaved: parsed.data.semester };
+	},
+	// End of school year: the graduating class becomes alumni. They leave member
+	// lists and lose committee/admin access; their credits and history stay.
+	graduate_class: async ({ request, locals }) => {
+		if (!locals.user || !isOnCommittee(locals.user as RecievedUser, "admin")) {
+			return fail(403, { graduateError: "Only admins can mark a class as alumni." });
+		}
+		const year = Number((await request.formData()).get("graduationYear"));
+		const allowed = [schoolYearEnd() - 1, schoolYearEnd()];
+		if (!allowed.includes(year)) {
+			return fail(400, { graduateError: "Choose this year's or last year's graduating class." });
+		}
+		const graduates = await locals.pb.collection("users").getFullList({
+			filter: `member=true && accountType="" && graduationYear=${year}`,
+			fields: "id",
+			requestKey: null
+		});
+		let failed = 0;
+		for (const graduate of graduates) {
+			try {
+				await locals.pb
+					.collection("users")
+					.update(
+						graduate.id,
+						{ accountType: "alumni", committees: [], adminSections: [], bigSib: false },
+						{ requestKey: null }
+					);
+			} catch (updateError) {
+				console.error(updateError);
+				failed++;
+			}
+		}
+		if (failed) {
+			return fail(500, {
+				graduateError: `${failed} of ${graduates.length} couldn't be updated. Run it again to finish.`
+			});
+		}
+		return { graduated: graduates.length, graduatedYear: year };
+	},
 	create_credit_semester: async ({ request, locals }) => {
 		assertCreditAdmin(locals.user as RecievedUser | undefined);
 		const parsed = CreateCreditSemesterSchema.safeParse(
@@ -65,6 +143,8 @@ export const actions = {
 			});
 		const key = semesterKeyFromName(parsed.data.name);
 		if (!key) return fail(400, { semesterError: "Use a name such as Fall 2027 or Spring '27." });
+		const dates = semesterDates(parsed.data.startsOn, parsed.data.endsOn);
+		if ("error" in dates) return fail(400, { semesterError: dates.error });
 
 		const semesters = (await locals.pb
 			.collection("creditSemesters")
@@ -77,6 +157,8 @@ export const actions = {
 			key,
 			...(parsed.data.rolloverFrom ? { rolloverFrom: parsed.data.rolloverFrom } : {}),
 			rolloverPercent: parsed.data.rolloverPercent / 100,
+			startsAt: dates.startsAt,
+			endsAt: dates.endsAt,
 			active: false
 		});
 		if (parsed.data.rolloverFrom) {

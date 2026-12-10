@@ -1,5 +1,6 @@
 <script lang="ts">
 	import DocumentViewer from "$lib/components/DocumentViewer.svelte";
+	import { REPORT_PDF, REPORT_YEAR } from "$lib/yearly";
 </script>
 
 <svelte:head>
@@ -7,8 +8,8 @@
 </svelte:head>
 
 <DocumentViewer
-	title="2024–25 annual report"
-	src="/ARISTA-report-24-25.pdf"
+	title="{REPORT_YEAR} annual report"
+	src={REPORT_PDF}
 	backHref="/about"
 	backLabel="Back to About"
 />

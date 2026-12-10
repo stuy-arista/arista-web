@@ -1,10 +1,9 @@
-import { z } from "zod";
-import type { RecievedUser, CommitteesSchema } from "./db_types";
+import { ADMIN_COMMITTEE, type Committee } from "./committees";
+import type { RecievedUser } from "./db_types";
 
-export function isOnCommittee(
-	user: RecievedUser | undefined,
-	committee: z.infer<typeof CommitteesSchema>
-): boolean {
-	// admin can act as if on any committee
-	return !!user && (user.committees.includes("admin") || user.committees.includes(committee));
+/** Whether a user is on a committee. Admins count as being on every committee. */
+export function isOnCommittee(user: RecievedUser | undefined, committee: Committee): boolean {
+	return (
+		!!user && (user.committees.includes(ADMIN_COMMITTEE) || user.committees.includes(committee))
+	);
 }

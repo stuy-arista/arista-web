@@ -5,14 +5,19 @@ import { z } from "zod";
 import { zod4 as zod } from "sveltekit-superforms/adapters";
 import { UserSchema, type RecievedUser } from "$lib/db_types";
 import handleError from "$lib/handleError";
+import { signupClassYears } from "$lib/schoolYear";
 import { getSafeRedirectTarget } from "$lib/safeRedirect";
 
 const RegisterPageSchema = UserSchema.merge(
 	z.object({
+		// Current students' class years, give or take one: no made-up years.
 		graduationYear: z
-			.number()
-			.min(2023)
-			.max(2999)
+			.number({ message: "Enter your graduation year." })
+			.int()
+			.refine((year) => signupClassYears().includes(year), {
+				error: () =>
+					`Enter your graduation year, from ${signupClassYears()[0]} to ${signupClassYears().at(-1)}.`
+			})
 			.default("" as unknown as number),
 		osis: z
 			.number({ message: "Enter your 9-digit OSIS number." })

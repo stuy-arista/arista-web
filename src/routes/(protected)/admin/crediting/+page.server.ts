@@ -5,11 +5,10 @@ import { z } from "zod";
 import type { Actions, PageServerLoad } from "./$types";
 import type { RecievedUser } from "$lib/db_types";
 import { canAccess } from "$lib/adminAccess";
-import { getActiveCreditSemester } from "$lib/creditSemesters";
+import { chosenCreditSemester } from "$lib/creditSemesters";
 import { CREDIT_CHOICES, createPlannedCredits, type CreditPart } from "$lib/server/planCredit";
-import { actions as adminActions } from "../+page.server";
-
-const MassCreditorSchema = z.object({ csv_string: z.string() });
+import { massCredit, MassCreditorSchema } from "$lib/server/massCredit";
+import { massStrike } from "$lib/server/massStrike";
 
 const SingleCreditSchema = z.object({
 	user: z.string().min(1),
@@ -19,7 +18,8 @@ const SingleCreditSchema = z.object({
 		.max(100)
 		.multipleOf(0.01, "Use at most two decimal places, like 1.25."),
 	type: z.enum(CREDIT_CHOICES),
-	manualExplanation: z.string().trim().min(2, "Add a short reason.").max(256)
+	manualExplanation: z.string().trim().min(2, "Add a short reason.").max(256),
+	semester: z.string().default("")
 });
 
 function escapeFilter(value: string) {
@@ -72,13 +72,17 @@ export const load = (async ({ locals, url }) => {
 		}));
 	}
 
-	return { mass_credit_form, query, results };
+	return {
+		mass_credit_form,
+		query,
+		results,
+		canStrike: canAccess(locals.user as RecievedUser, "people")
+	};
 }) satisfies PageServerLoad;
 
 export const actions: Actions = {
-	// Same bulk crediting logic as the People page used before this tab existed.
-	mass_credit: (event) =>
-		adminActions.mass_credit(event as unknown as Parameters<typeof adminActions.mass_credit>[0]),
+	mass_credit: massCredit,
+	mass_strike: massStrike,
 	credit_member: async ({ request, locals }) => {
 		if (!canAccess(locals.user as RecievedUser, "crediting")) {
 			error(403, "You don't have access to crediting.");
@@ -92,7 +96,7 @@ export const actions: Actions = {
 		const { user, credits, type, manualExplanation } = parsed.data;
 		let parts: CreditPart[] = [];
 		try {
-			const semester = await getActiveCreditSemester(locals.pb);
+			const semester = await chosenCreditSemester(locals.pb, parsed.data.semester);
 			parts = await createPlannedCredits(
 				locals.pb,
 				user,

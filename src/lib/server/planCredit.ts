@@ -1,6 +1,6 @@
 import type PocketBase from "pocketbase";
 import { roundCredits } from "$lib/calculateCredits";
-import { activeSemesterCreditTotals } from "$lib/creditSemesters";
+import { semesterCreditTotals } from "$lib/creditSemesters";
 import type {
 	RecievedCredit,
 	RecievedCreditRequirement,
@@ -21,13 +21,14 @@ export type CreditPart = { type: "event" | "tutoring" | "other"; credits: number
 /**
  * Turns a crediting choice into the credit records to create. The split
  * choices fill whatever "other" credits the person still needs this semester
- * and put the rest in events or tutoring.
+ * in the chosen semester and put the rest in events or tutoring.
  */
 export async function planCredit(
 	pb: PocketBase,
 	userId: string,
 	credits: number,
-	choice: CreditChoice
+	choice: CreditChoice,
+	semesterId: string
 ): Promise<CreditPart[]> {
 	if (choice !== "other_then_event" && choice !== "other_then_tutoring") {
 		return [{ type: choice, credits }];
@@ -38,10 +39,11 @@ export async function planCredit(
 		pb.collection("creditSemesters").getFullList({ requestKey: null }),
 		pb.collection("creditRequirements").getFullList({ requestKey: null })
 	]);
-	const totals = activeSemesterCreditTotals(
+	const totals = semesterCreditTotals(
 		existing as unknown as RecievedCredit[],
 		person as unknown as RecievedUser,
 		semesters as unknown as RecievedCreditSemester[],
+		semesterId,
 		requirements as unknown as RecievedCreditRequirement[]
 	);
 	const stillNeeded = Math.max(0, roundCredits(totals.other.required - totals.other.have));
@@ -62,7 +64,7 @@ export async function createPlannedCredits(
 	manualExplanation: string,
 	semesterId: string
 ): Promise<CreditPart[]> {
-	const parts = await planCredit(pb, userId, credits, choice);
+	const parts = await planCredit(pb, userId, credits, choice, semesterId);
 	for (const part of parts) {
 		await pb.collection("credits").create(
 			{

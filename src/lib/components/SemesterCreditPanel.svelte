@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isAlumni } from "$lib/accountType";
 	import type {
 		ExpandedCredit,
 		RecievedCreditRequirement,
@@ -43,6 +44,9 @@
 			: []
 	);
 
+	// Alumni have no requirements left; show what they earned without "to go".
+	const alumni = $derived(isAlumni(user));
+
 	const labels: Record<string, string> = {
 		event: "Events",
 		tutoring: "Tutoring",
@@ -76,32 +80,36 @@
 				<article class="category" class:is-done={remaining === 0}>
 					<div class="category__top">
 						<h3>{labels[category.type] ?? category.type}</h3>
-						{#if remaining === 0}
+						{#if remaining === 0 && !alumni}
 							<span class="badge badge--success">Done</span>
 						{/if}
 					</div>
 					<p class="category__count">
-						<strong>{total}</strong><span>of {category.required}</span>
+						<strong>{total}</strong>{#if alumni}<span>earned</span>{:else}<span
+								>of {category.required}</span
+							>{/if}
 					</p>
-					<div
-						class="meter"
-						role="progressbar"
-						aria-label="{labels[category.type] ?? category.type} credits"
-						aria-valuemin="0"
-						aria-valuemax={category.required}
-						aria-valuenow={Math.min(total, category.required)}
-					>
-						<span style:width="{percent}%"></span>
-					</div>
-					<p class="category__note">
-						{#if remaining === 0}
-							Requirement met{category.rollover > 0
-								? `, including ${category.rollover} rolled over`
-								: ""}.
-						{:else}
-							{remaining} to go{category.rollover > 0 ? ` (${category.rollover} rolled over)` : ""}.
-						{/if}
-					</p>
+					{#if !alumni}<div
+							class="meter"
+							role="progressbar"
+							aria-label="{labels[category.type] ?? category.type} credits"
+							aria-valuemin="0"
+							aria-valuemax={category.required}
+							aria-valuenow={Math.min(total, category.required)}
+						>
+							<span style:width="{percent}%"></span>
+						</div>
+						<p class="category__note">
+							{#if remaining === 0}
+								Requirement met{category.rollover > 0
+									? `, including ${category.rollover} rolled over`
+									: ""}.
+							{:else}
+								{remaining} to go{category.rollover > 0
+									? ` (${category.rollover} rolled over)`
+									: ""}.
+							{/if}
+						</p>{/if}
 					<details class="category__activity">
 						<summary>
 							{activity.length === 0

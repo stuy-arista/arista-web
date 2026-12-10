@@ -1,6 +1,8 @@
-export const SITE_ORIGIN = "https://www.stuyarista.org";
-export const SITE_NAME = "Stuyvesant ARISTA";
-export const SOCIAL_IMAGE = `${SITE_ORIGIN}/images/social-card-2026.jpg`;
+import { EMAILS } from "./contacts.ts";
+import { BOARD_YEAR, REPORT_YEAR } from "./yearly.ts";
+import { SITE_NAME, SITE_ORIGIN } from "./site.ts";
+export { SITE_NAME, SITE_ORIGIN };
+export const SOCIAL_IMAGE = `${SITE_ORIGIN}/images/social-card.jpg`;
 
 type PageMetadata = { title: string; description: string };
 
@@ -33,8 +35,7 @@ export const publicPages: Record<string, PageMetadata> = {
 	},
 	"/about": {
 		title: "About ARISTA | Stuyvesant High School",
-		description:
-			"Learn about Stuyvesant ARISTA's peer tutoring, community service, and study resources. Meet the 2026–27 executive council and read the annual report."
+		description: `Learn about Stuyvesant ARISTA's peer tutoring, community service, and study resources. Meet the ${BOARD_YEAR} executive council and read the annual report.`
 	},
 	"/resources": {
 		title: "Resources | Stuyvesant ARISTA",
@@ -48,8 +49,7 @@ export const publicPages: Record<string, PageMetadata> = {
 	},
 	"/annual-report": {
 		title: "Annual report | Stuyvesant ARISTA",
-		description:
-			"Read Stuyvesant ARISTA's 2024–25 annual report, covering a year of peer tutoring, community service, and student-led programs."
+		description: `Read Stuyvesant ARISTA's ${REPORT_YEAR} annual report, covering a year of peer tutoring, community service, and student-led programs.`
 	},
 	"/install": {
 		title: "Add ARISTA to your home screen",
@@ -146,7 +146,7 @@ export const organizationSchema = {
 			url: SITE_ORIGIN,
 			logo: `${SITE_ORIGIN}/favicon.png`,
 			description: publicPages["/"].description,
-			email: "stuyaristanyc@gmail.com",
+			email: EMAILS.main,
 			address: {
 				"@type": "PostalAddress",
 				streetAddress: "345 Chambers Street",

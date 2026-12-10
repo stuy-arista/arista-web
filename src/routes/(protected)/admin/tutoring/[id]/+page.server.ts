@@ -8,7 +8,7 @@ import type {
 	RecievedTutoringMessage,
 	RecievedUser
 } from "$lib/db_types";
-import { actions as reviewActions } from "../+page.server";
+import { tutoringReviewActions } from "$lib/server/tutoringReview";
 import type { Actions, PageServerLoad } from "./$types";
 
 export const load = (async ({ locals, params }) => {
@@ -75,11 +75,4 @@ export const load = (async ({ locals, params }) => {
 	};
 }) satisfies PageServerLoad;
 
-export const actions: Actions = {
-	set_flag: (event) =>
-		reviewActions.set_flag(event as unknown as Parameters<typeof reviewActions.set_flag>[0]),
-	mark_fraud: (event) =>
-		reviewActions.mark_fraud(event as unknown as Parameters<typeof reviewActions.mark_fraud>[0]),
-	undo_fraud: (event) =>
-		reviewActions.undo_fraud(event as unknown as Parameters<typeof reviewActions.undo_fraud>[0])
-};
+export const actions: Actions = tutoringReviewActions;

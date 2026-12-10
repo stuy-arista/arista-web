@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { currentClassYears } from "$lib/schoolYear";
 	import { untrack } from "svelte";
 	import { applyAction, enhance } from "$app/forms";
 	import { superForm } from "sveltekit-superforms";
@@ -79,7 +80,7 @@
 				field="graduationYear"
 				label="Graduation year"
 				inputmode="numeric"
-				placeholder={String(new Date().getFullYear() + 3)}
+				placeholder={String(currentClassYears()[3])}
 			/>
 		</div>
 		<InputField

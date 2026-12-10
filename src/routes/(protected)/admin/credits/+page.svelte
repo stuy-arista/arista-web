@@ -1,15 +1,28 @@
 <script lang="ts">
+	import { REQUIREMENT_GROUPS } from "$lib/committees";
 	import type { PageData } from "./$types";
 	import AdminSubnav from "$lib/components/AdminSubnav.svelte";
+	import { enhance } from "$app/forms";
+	import { page } from "$app/state";
+	import { newYorkDay } from "$lib/semesterDates";
+	import { schoolYearEnd } from "$lib/schoolYear";
 
 	interface Props {
 		data: PageData;
 	}
 	let { data }: Props = $props();
+	const datesResult = $derived(
+		(page.form ?? {}) as { datesSaved?: string; datesFor?: string; datesError?: string }
+	);
+	const graduateResult = $derived(
+		(page.form ?? {}) as { graduated?: number; graduatedYear?: number; graduateError?: string }
+	);
+	const graduatingYears = [schoolYearEnd(), schoolYearEnd() - 1];
+	let graduatingYear = $state(schoolYearEnd());
 	let activeSemesterId = $derived(
 		data.creditSemesters.find((semester) => semester.active)?.id ?? ""
 	);
-	const committees = ["general", "events", "operations", "web"] as const;
+	const committees = REQUIREMENT_GROUPS;
 	const graduationYears = $derived(
 		[...new Set(data.creditRequirements.map((requirement) => requirement.graduationYear))].sort(
 			(first, second) => first - second
@@ -168,8 +181,83 @@
 					<span>Rollover %</span>
 					<input name="rolloverPercent" type="number" min="0" max="100" value="100" required />
 				</label>
+				<label>
+					<span>Starts</span>
+					<input name="startsOn" type="date" />
+				</label>
+				<label>
+					<span>Ends</span>
+					<input name="endsOn" type="date" />
+				</label>
 				<button type="submit" class="btn">Add semester</button>
 			</form>
+		</div>
+
+		<div class="dates panel">
+			<h3>Dates</h3>
+			{#each data.creditSemesters as semester (semester.id)}
+				<form method="POST" action="?/set_semester_dates" class="dates__row" use:enhance>
+					<input type="hidden" name="semester" value={semester.id} />
+					<strong>{semester.name}</strong>
+					<label>
+						<span class="sr-only">{semester.name} starts</span>
+						<input name="startsOn" type="date" value={newYorkDay(semester.startsAt)} />
+					</label>
+					<span class="muted" aria-hidden="true">to</span>
+					<label>
+						<span class="sr-only">{semester.name} ends</span>
+						<input name="endsOn" type="date" value={newYorkDay(semester.endsAt)} />
+					</label>
+					<button type="submit" class="btn btn-sm">Save</button>
+					{#if datesResult.datesSaved === semester.id}
+						<span class="dates__done" role="status">Saved</span>
+					{:else if datesResult.datesFor === semester.id && datesResult.datesError}
+						<span class="field-error" role="alert">{datesResult.datesError}</span>
+					{/if}
+				</form>
+			{/each}
+		</div>
+	</section>
+
+	<section class="block" aria-labelledby="graduate-heading">
+		<div class="block__head">
+			<div>
+				<h2 id="graduate-heading" class="section-title">End of school year</h2>
+			</div>
+		</div>
+		<div class="graduate panel">
+			<form
+				method="POST"
+				action="?/graduate_class"
+				class="graduate__row"
+				use:enhance={({ cancel }) => {
+					if (
+						!confirm(
+							`Mark every member in the class of ${graduatingYear} as alumni? They lose member, committee and admin access.`
+						)
+					)
+						cancel();
+				}}
+			>
+				<label>
+					<span>Class of</span>
+					<select name="graduationYear" bind:value={graduatingYear}>
+						{#each graduatingYears as year (year)}
+							<option value={year}>{year}</option>
+						{/each}
+					</select>
+				</label>
+				<button type="submit" class="btn">Mark class as alumni</button>
+			</form>
+			{#if graduateResult.graduated !== undefined}
+				<p class="dates__done" role="status">
+					Marked {graduateResult.graduated}
+					{graduateResult.graduated === 1 ? "member" : "members"} from the class of {graduateResult.graduatedYear}
+					as alumni.
+				</p>
+			{:else if graduateResult.graduateError}
+				<p class="field-error" role="alert">{graduateResult.graduateError}</p>
+			{/if}
 		</div>
 	</section>
 </main>
@@ -245,11 +333,63 @@
 		gap: 0.75rem;
 	}
 	.semesters__row--new {
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 7rem auto;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(7rem, 0.6fr);
 		padding-top: 1.25rem;
 		border-top: 1px solid var(--line);
 	}
+	.graduate {
+		display: grid;
+		gap: 0.75rem;
+	}
+	.graduate p {
+		margin: 0;
+		font-size: var(--text-sm);
+	}
+	.graduate__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 0.75rem;
+	}
+	.graduate__row label {
+		display: grid;
+		gap: 0.4rem;
+	}
+	.dates {
+		display: grid;
+		gap: 0.75rem;
+		margin-top: 1.25rem;
+	}
+	.dates h3 {
+		margin: 0;
+	}
+	.dates__row {
+		display: grid;
+		grid-template-columns: 8rem 10rem auto 10rem auto 1fr;
+		align-items: center;
+		gap: 0.6rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--line);
+	}
+	.dates__done {
+		color: var(--success);
+		font-size: var(--text-sm);
+		font-weight: 600;
+	}
 	@media (max-width: 860px) {
+		.dates__row {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+		.dates__row input {
+			min-width: 0;
+			width: 100%;
+		}
+		.dates__row strong {
+			grid-column: 1 / -1;
+		}
+		.dates__row [aria-hidden="true"] {
+			display: none;
+		}
 		.semesters__row,
 		.semesters__row--new,
 		.controls {

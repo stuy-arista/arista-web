@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COMMITTEES, REQUIREMENT_GROUPS } from "./committees";
 
 type StrictRecordModel = {
 	id: string;
@@ -8,12 +9,7 @@ type StrictRecordModel = {
 	collectionName: string;
 }; // Same as pocketbase's record model, without the [key: string] : any
 
-export const CommitteesSchema = z.union([
-	z.literal("web"),
-	z.literal("admin"),
-	z.literal("events"),
-	z.literal("operations")
-]);
+export const CommitteesSchema = z.enum(COMMITTEES);
 
 export const UserSchema = z.object({
 	email: z.string().trim().toLowerCase().email(),
@@ -27,6 +23,11 @@ export const UserSchema = z.object({
 	member: z.boolean().default(false),
 	creditChoice: z.boolean().default(false),
 	bigSib: z.boolean().optional(),
+	// Year they were inducted into ARISTA; 0 when not recorded.
+	inductionYear: z.number().optional(),
+	// Faculty advisors, test accounts and graduated members: left out of
+	// member lists and stats.
+	accountType: z.enum(["", "advisor", "test", "alumni"]).optional(),
 	themePreference: z.enum(["system", "light", "dark"]).default("system"),
 	muteMessageEmails: z.boolean().default(false),
 	adminSections: z
@@ -74,18 +75,16 @@ export const CreditSemesterSchema = z.object({
 	key: z.string().regex(/^[a-z]+\d{4}$/),
 	active: z.boolean().default(false),
 	rolloverFrom: z.string().optional(),
-	rolloverPercent: z.coerce.number().min(0).max(1).default(1)
+	rolloverPercent: z.coerce.number().min(0).max(1).default(1),
+	// When the semester starts and ends; blank means open-ended.
+	startsAt: z.string().optional(),
+	endsAt: z.string().optional()
 });
 
 export const CreditRequirementSchema = z.object({
 	semester: z.string(),
 	graduationYear: z.number().min(2023).max(2999),
-	committee: z.union([
-		z.literal("general"),
-		z.literal("events"),
-		z.literal("operations"),
-		z.literal("web")
-	]),
+	committee: z.enum(REQUIREMENT_GROUPS),
 	eventCredits: z.number().min(0),
 	tutoringCredits: z.number().min(0),
 	otherCredits: z.number().min(0)

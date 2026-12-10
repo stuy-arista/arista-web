@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { EMAILS } from "$lib/contacts";
 	import { page } from "$app/state";
 
 	const title = $derived(
@@ -23,7 +24,7 @@
 	<p class="lead">{detail}</p>
 	<div class="error__actions">
 		<a class="btn btn-primary" href="/">Go to the homepage</a>
-		<a class="btn" href="mailto:stuyaristanycweb@gmail.com">Email the web team</a>
+		<a class="btn" href="mailto:{EMAILS.web}">Email the web team</a>
 	</div>
 </main>
 

@@ -23,7 +23,7 @@ export const load = (async ({ locals, params, url }) => {
 			requestKey: null
 		}),
 		locals.pb.collection("users").getFullList({
-			filter: "member=true",
+			filter: 'member=true && accountType=""',
 			fields: "id,name,preferredName,graduationYear,bigSib",
 			sort: "name",
 			requestKey: null

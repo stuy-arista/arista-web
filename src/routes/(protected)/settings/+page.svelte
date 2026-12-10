@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { EMAILS } from "$lib/contacts";
 	import { untrack } from "svelte";
 	import { preventDefault } from "svelte/legacy";
 	import type { PageData } from "./$types";
@@ -162,6 +163,12 @@
 						<dd>{$currentUser.osis}</dd>
 					</div>
 					{#if $currentUser.member}
+						<div>
+							<dt>Inducted</dt>
+							<dd>{$currentUser.inductionYear || "Not recorded"}</dd>
+						</div>
+					{/if}
+					{#if $currentUser.member}
 						<div class="profile__wide">
 							<dt>Committees</dt>
 							<dd>
@@ -174,9 +181,7 @@
 				</dl>
 				<p class="profile__help">
 					Something wrong here? Email
-					<a class="text-link" href="mailto:stuyaristanycweb@gmail.com"
-						>stuyaristanycweb@gmail.com</a
-					>
+					<a class="text-link" href="mailto:{EMAILS.web}">{EMAILS.web}</a>
 					and the web team will fix it.
 				</p>
 			</section>

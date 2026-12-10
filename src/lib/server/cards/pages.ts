@@ -1,3 +1,4 @@
+import { REPORT_YEAR } from "$lib/yearly";
 import {
 	clamp,
 	CREAM,
@@ -528,7 +529,7 @@ function annualReport() {
 						]),
 						h("div", { flexDirection: "column" }, [
 							text("Annual report", { size: 96, serif: true, lineHeight: 1 }),
-							text("2024–25", {
+							text(REPORT_YEAR, {
 								size: 150,
 								serif: true,
 								lineHeight: 1,

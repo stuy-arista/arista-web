@@ -15,6 +15,7 @@ export const load = (async ({ locals }) => {
 	// each person's own record.
 	const users = (await locals.pb.collection("publicUsers").getFullList({
 		fields: "id,name,preferredName",
+		filter: 'accountType=""',
 		requestKey: null
 	})) as unknown as RecievedPublicUserData[];
 

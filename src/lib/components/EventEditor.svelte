@@ -36,6 +36,9 @@
 		const date = value instanceof Date ? value : new Date(value);
 		return Number.isNaN(date.getTime()) ? "" : date.toISOString();
 	}
+
+	// Catches typos like 20266 without ever going stale: up to three years out.
+	const latestEventTime = `${new Date().getFullYear() + 3}-12-31T23:59`;
 </script>
 
 <ErrorComponent errors={$errors} />
@@ -99,7 +102,7 @@
 			type="datetime-local"
 			value={toDateTimeLocalValue($form.start_time)}
 			oninput={(e) => setTime("start_time", e.currentTarget.value)}
-			max="2029-01-01T00:00"
+			max={latestEventTime}
 		/>
 	</div>
 	<div class="editor__field">
@@ -110,7 +113,7 @@
 			type="datetime-local"
 			value={toDateTimeLocalValue($form.end_time)}
 			oninput={(e) => setTime("end_time", e.currentTarget.value)}
-			max="2029-01-01T00:00"
+			max={latestEventTime}
 			aria-invalid={$errors.end_time ? "true" : undefined}
 		/>
 		{#if $errors.end_time}<span class="invalid">{$errors.end_time}</span>{/if}

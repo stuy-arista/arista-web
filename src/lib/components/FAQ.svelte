@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { EMAILS } from "$lib/contacts";
+	import ContactList from "$lib/components/ContactList.svelte";
 	import { Accordion, AccordionItem } from "$lib/skeleton-compat";
 </script>
 
@@ -79,7 +81,7 @@
 						<li>
 							Our members volunteer at dozens of one-off events weekly around the city. If you are
 							an organization and would like us to volunteer with you, please email
-							aristaeventscommittee@gmail.com.
+							<a href="mailto:{EMAILS.eventsCommittee}">{EMAILS.eventsCommittee}</a>.
 							<ul class="list-inside ml-5">
 								<li>
 									Some of our 2025 - 2026 service partners:
@@ -160,7 +162,7 @@
 				Use <a class="anchor" href="/forgot-password">Forgot password</a> on the sign-in page. We'll
 				email you a link to choose a new one. If the email doesn't arrive, check your spam folder,
 				then email
-				<a href="mailto:stuyaristanycweb@gmail.com" class="anchor">stuyaristanycweb@gmail.com</a>.
+				<a href="mailto:{EMAILS.web}" class="anchor">{EMAILS.web}</a>.
 			</p>
 		{/snippet}
 	</AccordionItem>
@@ -170,30 +172,7 @@
 		{/snippet}
 		{#snippet content()}
 			<p>For any inquiries not addressed here, please refer to the following contacts:</p>
-			<ul class="mt-1 list-disc list-inside [&_ul]:list-[revert]">
-				<li>
-					stuyaristanyc@gmail.com<br />Aidan Zeleniy, President<br />This is the main contact for
-					anything ARISTA-related that doesn’t fit into the other categories. If you’re not sure who
-					to email, start here.
-				</li>
-				<li>
-					stuyaristanycops@gmail.com<br />Emma Musyuk, Vice President of Operations<br />For
-					questions about tutoring logistics, credit tracking, study guides, academic resources,
-					PISTE, or anything related to how ARISTA runs behind the scenes. If you’re an ARISTA
-					member with concerns about your credits, this is the place to ask.
-				</li>
-				<li>
-					stuyaristanycevents@gmail.com<br />Eric Lam, Vice President of Events &amp; Service<br
-					/>If you have questions about an ARISTA event, whether it's logistics, sign-ups, or a
-					credit discrepancy, email here. If your question is about a specific event, it helps to
-					reach out to the event leader directly.
-				</li>
-				<li>
-					stuyaristanycweb@gmail.com<br />Mekot Sarder, Vice President of Web Development<br />For
-					any problems with the ARISTA website, suggestions for improvements, or updates that need
-					to be made. If something looks off or isn't working, let us know.
-				</li>
-			</ul>
+			<ContactList />
 		{/snippet}
 	</AccordionItem>
 
@@ -224,9 +203,7 @@
 					You will see your request under “Your open requests” on the Request help tab. Once a tutor
 					picks it, it moves to “Your sessions”, where you can message them. Your tutor should reach
 					out to you soon after selecting your request; if they do not, please email the Operations
-					team at <a href="mailto:stuyaristanycops@gmail.com" class="anchor"
-						>stuyaristanycops@gmail.com</a
-					>.
+					team at <a href="mailto:{EMAILS.ops}" class="anchor">{EMAILS.ops}</a>.
 				</li>
 				<li>
 					We'll email you when a tutor picks your request, and if a message from them goes unread
@@ -340,8 +317,8 @@
 			</p>
 			<p>
 				If you are looking for a recurring tutor, email the Operations team at <a
-					href="mailto:stuyaristanycops@gmail.com"
-					class="anchor">stuyaristanycops@gmail.com</a
+					href="mailto:{EMAILS.ops}"
+					class="anchor">{EMAILS.ops}</a
 				> and they will see if they can pair you with someone long term.
 			</p>
 		{/snippet}
@@ -417,9 +394,7 @@
 		{#snippet content()}
 			<p>
 				Please send a follow up email. If you are still having issues with an unresponsive tutor,
-				please email <a href="mailto:stuyaristanycops@gmail.com" class="anchor"
-					>stuyaristanycops@gmail.com</a
-				> for assistance.
+				please email <a href="mailto:{EMAILS.ops}" class="anchor">{EMAILS.ops}</a> for assistance.
 			</p>
 		{/snippet}
 	</AccordionItem>
@@ -442,9 +417,8 @@
 		{/snippet}
 		{#snippet content()}
 			<p>
-				Please contact your guidance counselor and <a
-					href="mailto:stuyaristanycops@gmail.com"
-					class="anchor">stuyaristanycops@gmail.com</a
+				Please contact your guidance counselor and <a href="mailto:{EMAILS.ops}" class="anchor"
+					>{EMAILS.ops}</a
 				>, cc-ing your preferred tutor with a valid reason and see if your request is approved.
 			</p>
 		{/snippet}

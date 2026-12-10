@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { EMAILS } from "$lib/contacts";
+	import { isAlumni } from "$lib/accountType";
 	import type { PageData } from "./$types";
 	import { currentUser } from "$lib/pocketbase";
 	import StrikesDisplay from "$lib/components/StrikesDisplay.svelte";
@@ -15,6 +17,7 @@
 	let { data }: Props = $props();
 
 	const firstName = $derived(getFirstName($currentUser));
+	const alumni = $derived(isAlumni($currentUser));
 	const greeting = $derived.by(() => {
 		const hour = new Date().getHours();
 		if (hour < 5) return "Up late";
@@ -55,13 +58,20 @@
 			<div>
 				<h1>{greeting}, {firstName}.</h1>
 			</div>
-			<div class="page-header__actions">
-				<a class="btn btn-primary" href="/events">Find events</a>
-				<a class="btn" href="/tutoring">Open tutoring</a>
-			</div>
+			{#if !alumni}
+				<div class="page-header__actions">
+					<a class="btn btn-primary" href="/events">Find events</a>
+					<a class="btn" href="/tutoring">Open tutoring</a>
+				</div>
+			{/if}
 		</header>
 
-		{#if data?.hasContactInfo === false}
+		{#if alumni}
+			<p class="muted">
+				You've graduated from ARISTA. Thanks for everything you gave! Your credit history stays
+				here.
+			</p>
+		{:else if data?.hasContactInfo === false}
 			<section class="tutee__contact" aria-labelledby="member-contact-title">
 				<div>
 					<h2 id="member-contact-title">Add your contact info</h2>
@@ -82,7 +92,7 @@
 			requirements={data.creditRequirements ?? []}
 		/>
 
-		{#if data.signed_up_events !== undefined}
+		{#if data.signed_up_events !== undefined && !alumni}
 			<SignedUpEventsDisplay signed_up_events={data.signed_up_events} />
 		{/if}
 		{#if data.strikes !== undefined}<StrikesDisplay strikes={data.strikes} />{/if}
@@ -135,7 +145,7 @@
 		{/if}
 		<p class="tutee__support">
 			Something not working? Email Mekot, VP of Web Development, at
-			<a class="text-link" href="mailto:stuyaristanycweb@gmail.com">stuyaristanycweb@gmail.com</a>.
+			<a class="text-link" href="mailto:{EMAILS.web}">{EMAILS.web}</a>.
 		</p>
 	</main>
 {:else}
