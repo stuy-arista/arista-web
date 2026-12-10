@@ -18,8 +18,8 @@
 		<code class="mass__format">email,reason</code>
 		<p>
 			That adds one strike. To add more than one, put the number second:
-			<code>email,2,reason</code>. Each person gets the usual strike email. Lines that can't be
-			read, or that aren't current members, stay in the box so you can fix them.
+			<code>email,0.5,reason</code> (up to 3, two decimal places). Each person gets the usual strike email.
+			Lines that can't be read, or that aren't current members, stay in the box so you can fix them.
 		</p>
 	</div>
 	<form
@@ -50,7 +50,7 @@
 			id="mass_strike_lines"
 			autocomplete="off"
 			spellcheck="false"
-			placeholder="student@stuy.edu,Missed the Oct 12 event without notice"
+			placeholder={"student@stuy.edu,Missed the Oct 12 event without notice\nstudent@stuy.edu,0.5,Late to tutoring twice"}
 			bind:value={text}></textarea>
 		<div class="mass__footer">
 			{#if result.strikeError}

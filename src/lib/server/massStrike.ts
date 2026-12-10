@@ -15,10 +15,13 @@ function parseLine(fields: string[]): { email: string; weight: number; reason: s
 	const [email, ...rest] = fields;
 	if (!email || !email.includes("@") || rest.length === 0) return null;
 	let weight = 1;
-	if (rest.length > 1 && /^\d+(\.\d{1,2})?$/.test(rest[0])) {
-		weight = Number(rest.shift());
+	// Anything number-like in the second spot is the strike count, so ".5" or
+	// "-1" is rejected instead of quietly becoming part of the reason.
+	if (rest.length > 1 && /^[-+]?(\d+\.?\d*|\.\d+)$/.test(rest[0].trim())) {
+		weight = Number(rest.shift()!.trim());
+		if (!/^\d*\.?\d{0,2}$/.test(String(weight))) return null;
 	}
-	const reason = rest.join(", ").trim();
+	const reason = rest.join(",").trim();
 	if (!(weight > 0 && weight <= MAX_WEIGHT)) return null;
 	if (reason.length < 3 || reason.length > 256) return null;
 	return { email: email.trim().toLowerCase(), weight, reason };
