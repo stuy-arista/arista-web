@@ -3,12 +3,12 @@
 	import { invalidateAll } from "$app/navigation";
 	import { page } from "$app/state";
 
-	// Keeps pages current without a refresh. Every 15 seconds while the tab is
+	// Keeps pages current without a refresh. Every 30 seconds while the tab is
 	// visible (and when you come back to it), ask whether anything this page
 	// shows has changed; if so, reload the page's data in place. It waits while
 	// someone is typing or has unsaved edits, since reloading resets forms.
 
-	const INTERVAL = 15_000;
+	const INTERVAL = 30_000;
 
 	// Which data each part of the site shows. Pages not listed don't poll.
 	const sources: [prefix: string, collections: string[]][] = [

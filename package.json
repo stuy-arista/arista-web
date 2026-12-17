@@ -43,10 +43,10 @@
 		"@resvg/resvg-js": "2.6.2",
 		"@sveltejs/adapter-vercel": "^6.3.4",
 		"@vercel/analytics": "^2.0.1",
-		"@vercel/speed-insights": "^2.0.0",
+		"@vercel/speed-insights": "^2.1.1",
 		"date-fns": "^4.4.0",
 		"pocketbase": "^0.27.0",
 		"qrcode": "^1.5.4",
-		"satori": "0.32.0"
+		"satori": "0.66.1"
 	}
 }
