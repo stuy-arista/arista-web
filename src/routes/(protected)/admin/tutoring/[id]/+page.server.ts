@@ -31,7 +31,7 @@ export const load = (async ({ locals, params }) => {
 
 	const [people, messages, credits] = await Promise.all([
 		locals.pb.collection("publicUsers").getFullList({
-			filter: [session.tutor, session.tutee, session.flaggedBy, session.fraudBy]
+			filter: [session.tutor, session.tutee, session.flaggedBy, session.fraudBy, session.closedBy]
 				.filter(Boolean)
 				.map((id) => `id="${id}"`)
 				.join(" || "),
@@ -68,6 +68,7 @@ export const load = (async ({ locals, params }) => {
 			sentAt: message.sentAt || message.created
 		})),
 		fraudByName: session.fraudBy ? (person(session.fraudBy)?.name ?? "") : "",
+		closedByName: session.closedBy ? (person(session.closedBy)?.name ?? "") : "",
 		flaggedByName: session.flaggedBy ? (person(session.flaggedBy)?.name ?? "") : "",
 		creditedAmount: credits.reduce((sum, credit) => sum + credit.credits, 0),
 		canViewPeople: canAccess(user, "people"),

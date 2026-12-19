@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { flagSource } from "$lib/flagSource";
 	import FraudReview from "$lib/components/FraudReview.svelte";
+	import CloseSession from "$lib/components/CloseSession.svelte";
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
 	import AdminSubnav from "$lib/components/AdminSubnav.svelte";
@@ -58,7 +59,9 @@
 			<div class="detail__badges">
 				{#if session.fraud}<span class="badge badge--danger">Fraudulent</span>
 				{:else if session.durationWarning}<span class="badge badge--danger">Flagged</span>{/if}
-				{#if session.isComplete}
+				{#if session.isComplete && session.closedAt}
+					<span class="badge badge--success">Closed by an admin</span>
+				{:else if session.isComplete}
 					<span class="badge badge--success">Complete</span>
 				{:else if session.tuteeMarkedComplete}
 					<span class="badge badge--warning">Waiting for proof</span>
@@ -94,7 +97,11 @@
 			</div>
 			<div>
 				<dt>Tutee finished</dt>
-				<dd>{when(session.dateCompleted)}</dd>
+				<dd>
+					{session.closedAt && !session.tuteeMarkedComplete
+						? "Didn't log"
+						: when(session.dateCompleted)}
+				</dd>
 			</div>
 			<div>
 				<dt>Hours logged</dt>
@@ -161,6 +168,21 @@
 				{#if flagResult.flagError}<span class="field-error">{flagResult.flagError}</span>{/if}
 			</form>
 		{/if}
+		{#if session.closedAt}
+			<div class="closed" role="note">
+				<strong>
+					Closed by {data.closedByName || "an admin"} on {when(session.closedAt)}
+				</strong>
+				{#if session.closedNote}<p>{session.closedNote}</p>{/if}
+			</div>
+		{/if}
+		<CloseSession
+			canClose={data.isAdmin}
+			{session}
+			tutorName={data.tutor.name}
+			tuteeName={data.tutee.name}
+			open
+		/>
 		<FraudReview
 			canMark={data.isAdmin}
 			{session}
@@ -294,6 +316,13 @@
 	}
 	.flag__reason {
 		flex: 1 1 16rem;
+	}
+	.closed {
+		padding-top: 0.85rem;
+		border-top: 1px solid var(--line);
+	}
+	.closed p {
+		margin: 0.2rem 0 0;
 	}
 	.chat {
 		margin-top: 1rem;

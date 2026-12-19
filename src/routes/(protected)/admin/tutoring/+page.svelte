@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { flagSource } from "$lib/flagSource";
 	import FraudReview from "$lib/components/FraudReview.svelte";
+	import CloseSession from "$lib/components/CloseSession.svelte";
 	import type { PageData } from "./$types";
 	import AdminSubnav from "$lib/components/AdminSubnav.svelte";
 
@@ -12,6 +13,7 @@
 	import { enhance } from "$app/forms";
 	import { page } from "$app/state";
 	const flagResult = $derived((page.form ?? {}) as { flagError?: string; flagId?: string });
+	let closingId = $state("");
 
 	function when(value: string | Date | undefined | null) {
 		if (!value) return "Not yet";
@@ -121,10 +123,19 @@
 							</div>
 							<div class="sessions__badges">
 								<a class="btn btn-sm" href="/admin/tutoring/{session.id}">Details and chat</a>
+								{#if data.isAdmin && !session.isComplete && !session.fraud && closingId !== session.id}
+									<button
+										type="button"
+										class="btn btn-sm btn-danger"
+										onclick={() => (closingId = session.id)}>Close session</button
+									>
+								{/if}
 								{#if session.fraud}<span class="badge badge--danger">Fraudulent</span>
 								{:else if session.durationWarning}<span class="badge badge--danger">Flagged</span
 									>{/if}
-								{#if session.isComplete}
+								{#if session.isComplete && session.closedAt}
+									<span class="badge badge--success">Closed by an admin</span>
+								{:else if session.isComplete}
 									<span class="badge badge--success">Complete</span>
 								{:else if session.tuteeMarkedComplete}
 									<span class="badge badge--warning">Waiting for proof</span>
@@ -150,7 +161,11 @@
 							</div>
 							<div>
 								<dt>Tutee finished</dt>
-								<dd>{when(session.dateCompleted)}</dd>
+								<dd>
+									{session.closedAt && !session.tuteeMarkedComplete
+										? "Didn't log"
+										: when(session.dateCompleted)}
+								</dd>
 							</div>
 							<div>
 								<dt>Hours logged</dt>
@@ -195,6 +210,14 @@
 								{/if}
 							</form>
 						{/if}
+						<CloseSession
+							canClose={data.isAdmin}
+							{session}
+							tutorName={session.tutor_name}
+							tuteeName={session.tutee_name}
+							open={closingId === session.id}
+							oncancel={() => (closingId = "")}
+						/>
 						<FraudReview
 							canMark={data.isAdmin}
 							{session}

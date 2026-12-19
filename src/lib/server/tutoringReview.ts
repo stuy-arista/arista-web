@@ -54,6 +54,39 @@ export const tutoringReviewActions = {
 		}
 		return { fraudMarked: id };
 	},
+	// Admins only: closes a session the tutee never logged and credits the tutor.
+	// The server gives at most one credit per session, so it can't double-credit.
+	close_session: async ({ locals, request }: RequestEvent) => {
+		const user = locals.user as RecievedUser | undefined;
+		if (!user || !isAdmin(user)) {
+			error(403, "Only admins can close a session by hand.");
+		}
+		const form = await request.formData();
+		const id = String(form.get("id") ?? "");
+		const hours = Number(form.get("hours"));
+		const note = String(form.get("note") ?? "")
+			.trim()
+			.slice(0, 256);
+		if (!id) return fail(400, { closeError: "Missing session.", closeId: id });
+		if (!Number.isFinite(hours) || hours < 0 || hours > 10) {
+			return fail(400, { closeError: "Credits must be between 0 and 10.", closeId: id });
+		}
+		if (!note) return fail(400, { closeError: "Add a reason for closing it.", closeId: id });
+		try {
+			await locals.pb.send(`/api/arista/tutoring-sessions/${encodeURIComponent(id)}/close`, {
+				method: "POST",
+				body: { hours, note },
+				requestKey: null
+			});
+		} catch (closeError) {
+			const message = (closeError as { response?: { message?: string } }).response?.message;
+			return fail(400, {
+				closeError: message || "Couldn't close the session. Try again.",
+				closeId: id
+			});
+		}
+		return { sessionClosed: id };
+	},
 	// Admins only: clears the fraud mark and gives the removed credits back.
 	undo_fraud: async ({ locals, request }: RequestEvent) => {
 		const user = locals.user as RecievedUser | undefined;

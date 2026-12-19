@@ -123,6 +123,9 @@ export const TutoringSessionSchema = z.object({
 	fraudReason: z.string().optional(),
 	fraudBy: z.string().optional(),
 	fraudAt: z.string().optional(),
+	closedBy: z.string().optional(),
+	closedAt: z.string().optional(),
+	closedNote: z.string().optional(),
 	fraudCreditsRemoved: z.number().optional()
 });
 

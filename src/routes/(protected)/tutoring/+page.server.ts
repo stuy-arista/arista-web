@@ -95,8 +95,8 @@ export const load = async ({ locals, request }) => {
 	) as RecievedTutoringRequest[];
 
 	const sessionFilter = locals.user.member
-		? `(tutor="${locals.user.id}" && isComplete=false) || (tutee="${locals.user.id}" && tuteeMarkedComplete=false)`
-		: `tutee="${locals.user.id}" && tuteeMarkedComplete=false`;
+		? `(tutor="${locals.user.id}" && isComplete=false) || (tutee="${locals.user.id}" && tuteeMarkedComplete=false && isComplete=false)`
+		: `tutee="${locals.user.id}" && tuteeMarkedComplete=false && isComplete=false`;
 	const sessions = structuredClone(
 		(await locals.pb.collection("tutoringSessions").getFullList({
 			sort: "-created",
