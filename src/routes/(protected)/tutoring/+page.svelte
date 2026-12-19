@@ -2,7 +2,7 @@
 	import { untrack } from "svelte";
 	import { run } from "svelte/legacy";
 
-	import { invalidateAll, replaceState } from "$app/navigation";
+	import { afterNavigate, invalidateAll, replaceState } from "$app/navigation";
 	import { page } from "$app/state";
 	import type {
 		ExpandedTutoringMessage,
@@ -33,6 +33,9 @@
 	let selectedSubject = $state("All");
 	let activeTutoringTab = $state<TutoringTab>("sessions");
 	let initialTutoringTabResolved = $state(false);
+	// replaceState throws if it runs before the router starts, which kills the tab effect.
+	let routerReady = $state(false);
+	afterNavigate(() => (routerReady = true));
 
 	// Separate requests into priority (2+ days old) and recent
 	let priorityRequests: RecievedTutoringRequest[] = $state([]);
@@ -95,7 +98,7 @@
 
 	// Keep the open tab in the URL so a refresh or shared link opens the same tab.
 	$effect(() => {
-		if (!initialTutoringTabResolved) return;
+		if (!initialTutoringTabResolved || !routerReady) return;
 		const tab = activeTutoringTab;
 		const url = new URL(page.url);
 		if (url.searchParams.get("tab") === tab) return;

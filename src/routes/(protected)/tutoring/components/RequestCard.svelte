@@ -103,6 +103,7 @@
 <style>
 	.request {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto auto auto 1fr auto;
 		gap: 0.6rem;
 		padding: 1.15rem;
@@ -134,9 +135,11 @@
 	.request__topic {
 		margin: 0;
 		line-height: 1.45;
+		overflow-wrap: anywhere;
 	}
 	.request dl {
 		display: grid;
+		align-content: start;
 		gap: 0.5rem;
 		margin: 0;
 	}
