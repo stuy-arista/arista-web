@@ -171,6 +171,8 @@ export function meetingCard(meeting: MeetingPreview) {
 			h(
 				"div",
 				{
+					// Positioned so it paints above the glow, which is also positioned.
+					position: "relative",
 					width: 260,
 					height: 260,
 					borderRadius: 130,

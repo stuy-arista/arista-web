@@ -273,7 +273,12 @@ function resources() {
 			[
 				text(label, { size: 34, serif: true, color: NAVY }),
 				...[0, 1, 2, 3].map(() =>
-					h("div", { height: 2, marginTop: 30, backgroundColor: "rgba(34,57,125,0.15)" })
+					h("div", {
+						height: 2,
+						flexShrink: 0,
+						marginTop: 30,
+						backgroundColor: "rgba(34,57,125,0.15)"
+					})
 				)
 			]
 		);

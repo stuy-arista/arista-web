@@ -40,10 +40,13 @@ const fonts = [
 export type Node = { type: string; props: Record<string, unknown> };
 export type Style = Record<string, unknown>;
 
-/** An element for satori. Every element with children is a flex box unless it says otherwise. */
+/**
+ * An element for satori. Every element with children is a flex box unless it says otherwise.
+ * Sizes include padding and borders: satori's own default changed to content-box.
+ */
 export const h = (type: string, style: Style, children?: unknown, extra = {}): Node => ({
 	type,
-	props: { style: { display: "flex", ...style }, children, ...extra }
+	props: { style: { display: "flex", boxSizing: "border-box", ...style }, children, ...extra }
 });
 
 /** Plain text in one of the two families. */
