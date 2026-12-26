@@ -4,6 +4,8 @@
 	import { currentUser } from "$lib/pocketbase";
 	import ExternalLinkIcon from "$lib/components/ExternalLinkIcon.svelte";
 
+	let { data } = $props();
+
 	type ResourceSection = "guides" | "cram" | "freshman";
 
 	const sections = [
@@ -21,9 +23,11 @@
 		submit: "https://docs.google.com/forms/d/1AKZOa2zRA1-7KYSGudO5oQfU3oe-_DoGfoI5woJpzR8/viewform"
 	};
 
-	// Once the visible embed loads, mount the other sections too (hidden) so
-	// switching tabs is instant and nothing reloads.
-	let warmEmbeds = $state(false);
+	// Google's embeds take seconds, so load the hidden tabs in the background once
+	// the page is up. One at a time, because together they slow each other down:
+	// Cram Central first, then the freshman slides and video.
+	let warmCram = $state(false);
+	let warmFreshman = $state(false);
 	let cramWrap: HTMLDivElement | undefined = $state();
 	let slidesWrap: HTMLDivElement | undefined = $state();
 	let videoWrap: HTMLDivElement | undefined = $state();
@@ -40,6 +44,14 @@
 		// Follow the window across the phone breakpoint, not just its width on load.
 		const phone = window.matchMedia("(max-width: 640px)");
 		narrow = phone.matches;
+		const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+			?.saveData;
+		const warmTimers: ReturnType<typeof setTimeout>[] = [];
+		if (!saveData) {
+			warmTimers.push(setTimeout(() => (warmCram = true), 300));
+			// In case Cram Central never reports that it loaded.
+			warmTimers.push(setTimeout(() => (warmFreshman = true), 6000));
+		}
 		const onWidthChange = (event: MediaQueryListEvent) => (narrow = event.matches);
 		phone.addEventListener("change", onWidthChange);
 		const onFullscreenChange = () => {
@@ -47,6 +59,7 @@
 		};
 		document.addEventListener("fullscreenchange", onFullscreenChange);
 		return () => {
+			warmTimers.forEach(clearTimeout);
 			document.removeEventListener("fullscreenchange", onFullscreenChange);
 			phone.removeEventListener("change", onWidthChange);
 		};
@@ -79,15 +92,17 @@
 		};
 	});
 
-	function warmInactiveEmbeds() {
-		warmEmbeds = true;
-	}
-
 	const activeSection = $derived(
 		(sections.some((section) => section.key === page.url.searchParams.get("section"))
 			? page.url.searchParams.get("section")
 			: "guides") as ResourceSection
 	);
+
+	// Opened tabs stay mounted, so coming back never reloads a document.
+	$effect(() => {
+		if (activeSection === "cram") warmCram = true;
+		if (activeSection === "freshman") warmFreshman = true;
+	});
 </script>
 
 <svelte:head>
@@ -114,11 +129,12 @@
 		{/each}
 	</nav>
 
-	<!-- Every section stays mounted once the first embed has loaded, and inactive
-	     ones are only hidden, so switching tabs never reloads a document. -->
+	<!-- Inactive sections are only hidden, so switching tabs never reloads a document.
+	     Frames are see-through until their document paints, so whatever is behind
+	     them (a cover or a loading line) shows until then. -->
 	<section class="resource" aria-label="Resource">
-		{#if activeSection === "guides" || warmEmbeds}
-			<div class="resource__section" hidden={activeSection !== "guides"}>
+		{#if activeSection === "guides"}
+			<div>
 				<div class="resource__head">
 					<div>
 						<h2>Study guides</h2>
@@ -131,21 +147,34 @@
 						>Open in Google Drive <ExternalLinkIcon /></a
 					>
 				</div>
-				<div class="embed embed--folder" class:embed--list={narrow}>
-					{#if narrow}
-						<!-- Drive's list header says "Title"; it's covered by our own label. -->
-						<p class="folder__label" aria-hidden="true">Subject</p>
+				{#await data.studyGuides}
+					<ul class="folders" aria-hidden="true">
+						{#each { length: 11 }, index (index)}
+							<li><span class="folder folder--loading"></span></li>
+						{/each}
+					</ul>
+				{:then folders}
+					{#if folders}
+						<ul class="folders" aria-label="Study guide subjects">
+							{#each folders as folder (folder.href)}
+								<li>
+									<a class="folder" href={folder.href} target="_blank" rel="noreferrer">
+										<svg viewBox="0 0 24 24" aria-hidden="true"
+											><path
+												d="M3 18V6.5A1.5 1.5 0 0 1 4.5 5H9l2.5 2.5h8A1.5 1.5 0 0 1 21 9v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18Z"
+											/></svg
+										>
+										{folder.name}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					{:else}
+						{@render driveFolder()}
 					{/if}
-					{#if narrow !== null}
-						<iframe
-							src="https://drive.google.com/embeddedfolderview?id=1be4chwo7CKO5FMtIEnk-M9HyczaV9zUb#{narrow
-								? 'list'
-								: 'grid'}"
-							title="ARISTA study guide library"
-							onload={warmInactiveEmbeds}
-						></iframe>
-					{/if}
-				</div>
+				{:catch}
+					{@render driveFolder()}
+				{/await}
 				<div class="notice member-note">
 					<p>
 						{#if $currentUser?.member}
@@ -164,8 +193,8 @@
 			</div>
 		{/if}
 
-		{#if activeSection === "cram" || warmEmbeds}
-			<div class="resource__section" hidden={activeSection !== "cram"}>
+		{#if activeSection === "cram" || warmCram}
+			<div class:resource__behind={activeSection !== "cram"} inert={activeSection !== "cram"}>
 				<div class="resource__head">
 					<h2>Cram Central</h2>
 					<div class="resource__actions">
@@ -184,17 +213,21 @@
 					{#if expanded === "cram"}
 						<button type="button" class="embed__close" onclick={closeFullscreen}>Close</button>
 					{/if}
+					<p class="embed__loading">Loading Cram Central…</p>
 					<iframe
 						src="https://docs.google.com/document/d/1MaEsfssTqSrw0O6xE4KWCzx4eMzBZgJWugvleDJmfMs/preview"
 						title="Cram Central"
-						onload={warmInactiveEmbeds}
+						onload={() => (warmFreshman = true)}
 					></iframe>
 				</div>
 			</div>
 		{/if}
 
-		{#if activeSection === "freshman" || warmEmbeds}
-			<div class="resource__section" hidden={activeSection !== "freshman"}>
+		{#if activeSection === "freshman" || warmFreshman}
+			<div
+				class:resource__behind={activeSection !== "freshman"}
+				inert={activeSection !== "freshman"}
+			>
 				<div class="resource__head">
 					<h2>For freshmen</h2>
 				</div>
@@ -223,6 +256,7 @@
 						<div
 							class="embed embed--wide"
 							class:embed--expanded={expanded === "slides"}
+							style:background-image="url(/images/resources/orientation-slides.webp)"
 							bind:this={slidesWrap}
 						>
 							{#if expanded === "slides"}
@@ -233,7 +267,6 @@
 								title="Freshman orientation slides"
 								allow="fullscreen"
 								allowfullscreen
-								onload={warmInactiveEmbeds}
 							></iframe>
 						</div>
 					</article>
@@ -262,6 +295,7 @@
 						<div
 							class="embed embed--wide"
 							class:embed--expanded={expanded === "video"}
+							style:background-image="url(/images/resources/email-video.webp)"
 							bind:this={videoWrap}
 						>
 							{#if expanded === "video"}
@@ -280,6 +314,24 @@
 		{/if}
 	</section>
 </main>
+
+<!-- Only if our server couldn't read the folder list. -->
+{#snippet driveFolder()}
+	<div class="embed" class:embed--list={narrow}>
+		{#if narrow}
+			<!-- Drive's list header says "Title"; it's covered by our own label. -->
+			<p class="folder__label" aria-hidden="true">Subject</p>
+		{/if}
+		{#if narrow !== null}
+			<iframe
+				src="https://drive.google.com/embeddedfolderview?id=1be4chwo7CKO5FMtIEnk-M9HyczaV9zUb#{narrow
+					? 'list'
+					: 'grid'}"
+				title="ARISTA study guide library"
+			></iframe>
+		{/if}
+	</div>
+{/snippet}
 
 <style>
 	.resources {
@@ -338,6 +390,7 @@
 	}
 
 	.resource {
+		position: relative;
 		margin-top: clamp(1.75rem, 4vw, 2.5rem);
 		animation: resource-in var(--dur-3) var(--ease-out);
 	}
@@ -368,7 +421,48 @@
 		height: 0.95rem;
 	}
 
+	.folders {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+		gap: 0.75rem;
+		margin: 1.5rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.folder {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		height: 100%;
+		min-height: 4rem;
+		padding: 0.75rem 1.1rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-panel);
+		background: var(--surface);
+		color: var(--ink);
+		font-weight: 600;
+		text-decoration: none;
+		overflow-wrap: anywhere;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	a.folder:hover {
+		background: var(--surface-sunken);
+	}
+	.folder--loading {
+		background: var(--surface-sunken);
+	}
+	.folder svg {
+		flex: 0 0 auto;
+		width: 1.5rem;
+		height: 1.5rem;
+		fill: none;
+		stroke: var(--flame);
+		stroke-linejoin: round;
+		stroke-width: 1.75;
+	}
+
 	.embed {
+		position: relative;
 		height: clamp(24rem, 60vw, 42rem);
 		margin-top: 1.5rem;
 		overflow: hidden;
@@ -377,17 +471,28 @@
 		background: #fff;
 	}
 	.embed iframe {
+		position: relative;
 		display: block;
+		/* Matches Google's pages; a mismatch in dark mode would hide what's behind. */
+		color-scheme: light;
 		width: 100%;
 		height: 100%;
 		border: 0;
+	}
+	.embed__loading {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		margin: 0;
+		color: #5f6368;
 	}
 	/* Slides and video are 16:9; size the frame to the content, not a guess. */
 	.embed--wide {
 		height: auto;
 		aspect-ratio: 16 / 9;
 		margin-top: 0.85rem;
-		background: #000;
+		background: #000 center / contain no-repeat;
 	}
 	.resource__actions {
 		display: flex;
@@ -407,9 +512,6 @@
 		.embed:not(.embed--wide):not(.embed--expanded) {
 			height: 70dvh;
 		}
-	}
-	.embed--list {
-		position: relative;
 	}
 	@media (max-width: 640px) {
 		.embed.embed--list {
@@ -514,7 +616,12 @@
 		stroke-linejoin: round;
 		stroke-width: 2;
 	}
-	.resource__section[hidden] {
-		display: none;
+	/* Not display: none. Google Docs only draws its pages in a frame that's on
+	   screen, so a waiting tab sits invisibly behind the open one. */
+	.resource__behind {
+		position: absolute;
+		inset: 0;
+		overflow: clip;
+		opacity: 0;
 	}
 </style>
